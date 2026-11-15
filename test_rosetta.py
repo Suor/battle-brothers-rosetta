@@ -914,3 +914,18 @@ def _check(code, ref):
         load_ref(io.StringIO(f'local pairs = [{ref}]'))
         SEEN.clear()
         return check(Path(tmpdir))
+
+
+def test_check_file_list(clear_ref):
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as tmpdir:
+        d = Path(tmpdir)
+        (d / "a.nut").write_text('local x = "Fresh one";')
+        (d / "b.nut").write_text('local y = "Fresh two";')
+        (d / "rosetta_ru.nut").write_text('local z = "Not a source";')
+        (d / "unlisted.nut").write_text('local w = "Not listed";')
+        load_ref(io.StringIO('local pairs = []'))
+        SEEN.clear()
+        new_blocks, _, _ = check(d / "a.nut", d / "b.nut", d / "rosetta_ru.nut")
+    assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one", "Fresh two"]

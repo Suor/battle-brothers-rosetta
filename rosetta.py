@@ -3,6 +3,7 @@
 Usage:
     python rosetta.py <mod-file> > <to-file> [options]
     python rosetta.py <mod-dir> > <to-file> [options]
+    python rosetta.py -c<file> <mod-file-or-dir>... [options]
 
 Extracts strings and prepares a rosetta style translation file.
 
@@ -95,11 +96,8 @@ def main():
     # Validate args
     if len(args) < 1:
         exit("Please specify file or dir")
-    elif len(args) > 2:
+    elif len(args) > 1 and not OPTS["check"]:
         exit("Too many arguments")
-
-    path = args[0]
-    outfile = args[1] if len(args) >= 2 else None
 
     if OPTS["engine"]:
         import xt
@@ -111,13 +109,13 @@ def main():
 
     if OPTS["check"]:
         load_ref(OPTS["check"])
-        run_check(path)
+        run_check(*args)
         return
 
     if OPTS["ref"]:
         load_ref(OPTS["ref"])
 
-    extract_path(path)
+    extract_path(args[0])
 
 
 def exit(message):
@@ -137,9 +135,9 @@ def debug(*args):
         print(*args, file=sys.stderr)
 
 
-def run_check(path):
+def run_check(*paths):
     out = lambda s: print(s, file=sys.stderr)
-    new_blocks, unmatched_blocks, partial_blocks = check(path)
+    new_blocks, unmatched_blocks, partial_blocks = check(*paths)
 
 
     if new_blocks or unmatched_blocks or partial_blocks or DUP_BLOCKS or DUP_CAPTURE_BLOCKS \
@@ -175,10 +173,13 @@ def run_check(path):
         out(green("Rosetta OK"))
 
 
-def check(path):
+def check(*paths):
     lang = OPTS["lang"]
     collected = []
-    extract_path(path, out=collected.append)
+    if len(paths) == 1:
+        extract_path(paths[0], out=collected.append)
+    else:
+        extract_files(map(Path, paths), out=collected.append)
 
     new_blocks = [b for b in collected if f'{lang} = ""' in b]
 
@@ -398,10 +399,13 @@ def extract_path(path, out=print):
         exit("File not found: " + str(path))
 
 def extract_dir(path, out=print):
+    extract_files(sorted(path.glob("**/*.nut")), out)
+
+def extract_files(files, out=print):
     count, skipped, failed = 0, 0, 0
     out(NUT_HEADER.format(**OPTS))
 
-    for subfile in sorted(path.glob("**/*.nut")):
+    for subfile in files:
         if FILES_SKIP_RE.search(str(subfile)):
             if not OPTS["quiet"]:
                 print(yellow("SKIPPING: %s" % subfile), file=sys.stderr)
