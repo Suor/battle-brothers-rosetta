@@ -251,6 +251,7 @@ def _bad_pattern_captures(en):
     # angle-bracketed bit is a raw extractor hint like <item.getName()> that silently degrades
     # to literal text at runtime and never matches - the regex-vs-hint check can't see this.
     return _HINT_RE.findall(_CAPTURE_RE.sub('', en))
+_RUNTIME_RE = re.compile(r'\bruntime\s*=\s*true\b')
 KNOWN_WORDS = set()  # words seen in any en/no_en (mod + silent pack), for PARTIAL check
 
 def load_ref(ref_file, silent=False):
@@ -277,7 +278,8 @@ def load_ref(ref_file, silent=False):
                         CODE_RULES[_code_key(code)] += pair
                     # Ref by en
                     if en:
-                        if not silent:
+                        # A string glued at runtime is never extracted, so it can't be unmatched
+                        if not silent and not _RUNTIME_RE.search(block):
                             REF_BLOCKS[en] = block
                         if "<" in en:
                             if not silent and _dup_captures(en):
