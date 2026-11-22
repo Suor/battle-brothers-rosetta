@@ -247,7 +247,7 @@ def _dup_captures(en):
 
 _HINT_RE = re.compile(r'<[^>]*>')
 def _bad_pattern_captures(en):
-    # The runtime only accepts <name:type> captures (patternRe in !rosetta.nut). Any other
+    # The runtime only accepts <name:type> captures (patternRe in rosetta/core.nut). Any other
     # angle-bracketed bit is a raw extractor hint like <item.getName()> that silently degrades
     # to literal text at runtime and never matches - the regex-vs-hint check can't see this.
     return _HINT_RE.findall(_CAPTURE_RE.sub('', en))
@@ -304,7 +304,7 @@ def load_ref(ref_file, silent=False):
                 if level > 0:
                     meat = True
 
-LITERAL_SUB_RES = {  # mirror of subRes in !rosetta.nut for captures matching plain literals
+LITERAL_SUB_RES = {  # mirror of subRes in rosetta/core.nut for captures matching plain literals
     'int': r'|[+\-]?\d+',
     'val': r'|[+\-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?',
 }

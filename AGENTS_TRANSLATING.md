@@ -160,7 +160,7 @@ The extractor generates placeholder syntax like `<positive(Greatly)>` or `<this.
 }
 ```
 
-**Pluralization** — use `plural` key pointing to the counter capture. Provide plural form keys specific to the target language (e.g. `n1`/`n2`/`n5` for Russian, `n1`/`n2` for Spanish — see language definitions in `!rosetta.nut` or search for `def.addLang(...)`):
+**Pluralization** — use `plural` key pointing to the counter capture. Provide plural form keys specific to the target language (e.g. `n1`/`n2`/`n5` for Russian, `n1`/`n2` for Spanish — see language definitions in `rosetta/lang.nut` or search for `def.addLang(...)`):
 
 ```squirrel
 {

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Rosetta is a translation framework for Battle Brothers mods. It enables runtime string interception and translation without modifying original mods. The project has **two independent sides** that implement overlapping concepts (pattern parsing, `_rule_key`, etc.) but serve different roles — keep them straight:
 
-- **Squirrel runtime** (`scripts/!mods_preload/!rosetta.nut` + `rosetta/hooks.nut`) — intercepts strings in-game and applies translations. Tested by `test.nut` (`make test`).
+- **Squirrel runtime** (`rosetta/core.nut` + `rosetta/hooks.nut`) — intercepts strings in-game and applies translations. Tested by `test.nut` (`make test`).
 - **Python extractor/checker** (`rosetta.py`) — scans `.nut` source to generate translation boilerplate (`-l`), reference-update a translation (`-r`), and verify coverage (`-c`). Tested by `test_rosetta.py` (`pytest`).
 
 A bug report mentioning `rosetta -c` / `rosetta -r` / `NEW` / `UNMATCHED` is always an **extractor** bug — start in `rosetta.py` and `test_rosetta.py`, not the Squirrel runtime.
@@ -88,11 +88,11 @@ Manages automated translation with caching:
 
 The runtime intercepts strings at multiple levels:
 
-1. **Core translation engine** (`scripts/!mods_preload/!rosetta.nut`):
+1. **Core translation engine** (`rosetta/core.nut`):
    - Language detection and activation
    - Three translation maps: `strs` (literal), `ids` (by script path), `rules` (patterns/plurals)
    - Pattern matching with substitutions (`:str`, `:int`, `:tag`, `:val`, `:img`, `:t`)
-   - Plural forms based on language rules
+   - Plural forms based on language rules (`rosetta/lang.nut`)
    - Validation and logging
 
 2. **Hooks** (`rosetta/hooks.nut`):
@@ -136,7 +136,9 @@ The runtime intercepts strings at multiple levels:
 rosetta.py          - Main extractor script
 xt.py              - Translation engine
 test_rosetta.py    - Python extractor tests
-scripts/!mods_preload/!rosetta.nut  - Runtime core
+scripts/!mods_preload/!rosetta.nut  - Entry point, includes the rest
+rosetta/core.nut   - Runtime core
+rosetta/lang.nut   - Per-language plural rules
 rosetta/hooks.nut  - Game hooks
 rosetta/pack_ru.nut - Common Russian strings
 test.nut           - Squirrel tests
