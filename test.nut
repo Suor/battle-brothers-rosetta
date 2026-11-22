@@ -23,6 +23,13 @@ function setup(_pairs) {
 }
 ::Rosetta.activate("ru");
 
+// A slider without labels shares its values array as labels, the values stay untranslated
+setup({en = "never", ru = "никогда"});
+local values = ["never"];
+local page = {settings = [{values = values, labels = values}]};
+def._translateSettingLabels(page);
+assertEq([values, page.settings[0].labels], [["never"], ["никогда"]]);
+
 // Pattern tests
 assertEq(def.parsePattern("Has a range of <range:int>"),
         ["Has a range of ", {name = "range", sub = "int"}]);
