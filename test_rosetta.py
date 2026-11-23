@@ -939,3 +939,7 @@ def test_check_runtime_pairs_not_unmatched(clear_ref):
     assert new_blocks == []
     assert unmatched_blocks == []
     assert partial_blocks == []
+
+def test_no_letters_and_css_sizes_are_not_text():
+    code = 'local labels = ["off", "1%", "-5", "8rem", "1.5px", "10 rem"]'
+    assert [p['en'] for p in list_pairs(code)] == ["off", "10 rem"]
