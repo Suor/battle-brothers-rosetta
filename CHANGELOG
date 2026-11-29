@@ -1,3 +1,11 @@
+0.5.1
+- fixed MSU slider values translated when the slider has no labels of its own
+
+Extractor:
+- check takes several files or dirs
+- a pair marked skip_unmatched = true is not reported unmatched
+- strings without letters and CSS sizes are not text
+
 0.5.0
 - hook events and contracts, dialog popups
 - hook combat result screen, loading screen tips and world map party labels
