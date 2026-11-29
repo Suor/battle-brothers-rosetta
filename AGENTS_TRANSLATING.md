@@ -253,7 +253,7 @@ rosetta -c <mod_name>/rosetta_ru.nut .
 
 Report handling:
 - **NEW**: copy the reported pair into the translation file and handle it using Steps 2-6 above.
-- **UNMATCHED**: the entry's `en` was not produced by any extracted string. Remove it as stale. (Pairs whose value is fed to a `<...:t>` capture of another pattern are credited automatically and won't show up here.) A pair for a string glued at runtime, e.g. an MSU setting description with its lock reason, is never extracted: mark it `runtime = true`.
+- **UNMATCHED**: the entry's `en` was not produced by any extracted string. Remove it as stale. (Pairs whose value is fed to a `<...:t>` capture of another pattern are credited automatically and won't show up here.) A pair for a string glued at runtime, e.g. an MSU setting description with its lock reason, is never extracted: mark it `skip_unmatched = true`, with a comment saying why the string is not in the source.
 - **PARTIAL**: fix the pattern or add extra pairs with the same code-reference comments when one source expression produces multiple runtime strings.
 - **DUPS**: the same `en` appears more than once. Only the first copy is ever used; the rest are dead weight (even if they carry a distinct code-reference comment — that comment is dropped). Remove the duplicates.
 

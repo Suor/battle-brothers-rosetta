@@ -930,11 +930,11 @@ def test_check_file_list(clear_ref):
         new_blocks, _, _ = check(d / "a.nut", d / "b.nut", d / "rosetta_ru.nut")
     assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one", "Fresh two"]
 
-def test_check_runtime_pairs_not_unmatched(clear_ref):
-    """A pair for a string glued at runtime is never extracted, `runtime = true` says it's expected"""
+def test_check_skip_unmatched(clear_ref):
+    """A pair for a string glued at runtime is never extracted, `skip_unmatched = true` says it's expected"""
     new_blocks, unmatched_blocks, partial_blocks = _check(
         'Tooltip = "Iron"',
-        '{en = "Iron" ru = "Железо"}\n{en = "Iron\\n<rest:str>" split = "\\n" runtime = true}',
+        '{en = "Iron" ru = "Железо"}\n{en = "Iron\\n<rest:str>" split = "\\n" skip_unmatched = true}',
     )
     assert new_blocks == []
     assert unmatched_blocks == []
