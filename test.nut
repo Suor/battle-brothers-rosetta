@@ -14,7 +14,7 @@ function assertTr(_en, _ru) {
 
 local def = ::Rosetta;
 local rosetta = {
-    mod = {id = "mod_rosetta", version = "1.0.0"}
+    mod = {id = "mod_rosetta", version = ::Rosetta.Version}
     lang = "ru"
 }
 function setup(_pairs) {
@@ -32,6 +32,30 @@ assertEq("ru" in def.maps, false);
 ::Hooks.register("mod_late", "1.0.0", "Late");
 def.addPending();
 assertEq([def.translate("never"), def.translate("late")], ["never", "поздно"]);
+
+// A block with a version condition is loaded only for a matching installed version
+::Hooks.register("mod_t", "1.2.0", "T");
+local modT = {mod = {id = "mod_t", version = "1.2.0"}, lang = "ru"};
+def.maps = {};
+def.add(modT, [{en = "all", ru = "все"}]);
+def.add(modT, ">1.1.3", [{en = "new", ru = "новое"}]);
+def.add(modT, "<1.2.0", [{en = "gone", ru = "ушло"}]);
+def.add(modT, ">1.1.3, <1.3.2", [{en = "mid", ru = "середина"}]);
+def.add(modT, ">= 1.10.0", [{en = "later", ru = "позже"}]);
+assertEq(["all" "new" "gone" "mid" "later"].map(@(s) def.translate(s)),
+         ["все" "новое" "gone" "середина" "later"]);
+
+// Adam's hooks mods are registered with a float version
+::Hooks.Mods["mod_f"] <- {getVersion = @() 2.1};
+local modF = {mod = {id = "mod_f", version = 2.1}, lang = "ru"};
+def.maps = {};
+def.add(modF, "<3", [{en = "old", ru = "старое"}]);
+def.add(modF, ">2.1", [{en = "newer", ru = "новее"}]);
+assertEq([def.translate("old"), def.translate("newer")], ["старое", "newer"]);
+
+local condErr = null;
+try { def.add(modT, "~1.2.0", []) } catch (err) { condErr = err }
+assertEq(condErr, "Bad version condition '~1.2.0' for mod_t");
 
 // A slider without labels shares its values array as labels, the values stay untranslated
 setup({en = "never", ru = "никогда"});

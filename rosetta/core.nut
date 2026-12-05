@@ -20,16 +20,31 @@ Table.extend(def, {
     }
 
     maps = {}
+    newerWarned = {}
     pending = []
-    function add(_def, _pairs) {
-        local lang = _def.lang;
-        if (!::Hooks.hasMod(_def.mod.id)) {
+    function add(_def, _cond, _pairs = null) {
+        if (_pairs == null) {
+            _pairs = _cond;
+            _cond = null;
+        }
+        local lang = _def.lang, mod = _def.mod;
+        if (!::Hooks.hasMod(mod.id)) {
             // A mod may add its pairs before registering itself, recheck once all mods are registered
             if (pending != null) {
-                pending.push([_def, _pairs]);
+                pending.push([_def, _cond, _pairs]);
                 return;
             }
-            Log.log("Skipping " + lang + " pairs for " + _def.mod.id + ", it's not installed");
+            Log.log("Skipping " + lang + " pairs for " + mod.id + ", it's not installed");
+            return;
+        }
+        local installed = ::Hooks.getMod(mod.id).getVersion();
+        if (_cmpVersion(installed, mod.version) > 0 && !(mod.id + lang in newerWarned)) {
+            newerWarned[mod.id + lang] <- true;
+            Warn.log(format("%s pairs are for %s %s, installed %s is newer",
+                lang, mod.id, mod.version.tostring(), installed.tostring()));
+        }
+        if (_cond != null && !_versionMatches(installed, _cond, mod.id)) {
+            Log.log("Skipping " + _pairs.len() + " " + lang + " pairs in " + mod.id + " for " + _cond);
             return;
         }
         Log.log("Adding " + _pairs.len() + " " + lang + " pairs in " + _def.mod.id);
@@ -66,7 +81,37 @@ Table.extend(def, {
     function addPending() {
         local list = pending;
         pending = null;
-        foreach (args in list) add(args[0], args[1]);
+        foreach (args in list) add(args[0], args[1], args[2]);
+    }
+    condRe = regexp(@"^([<>!=]=?)\s*([^\s]+)$")
+    function _versionMatches(_installed, _cond, _modId) {
+        foreach (part in split(_cond, ",")) {
+            part = strip(part);
+            local m = condRe.capture(part);
+            if (m == null) throw "Bad version condition '" + _cond + "' for " + _modId;
+            local op = part.slice(m[1].begin, m[1].end);
+            local cmp = _cmpVersion(_installed, part.slice(m[2].begin, m[2].end));
+            local ok = op == "<" ? cmp < 0 : op == "<=" ? cmp <= 0 : op == ">" ? cmp > 0
+                : op == ">=" ? cmp >= 0 : op == "!=" ? cmp != 0 : cmp == 0;
+            if (!ok) return false;
+        }
+        return true;
+    }
+    // Prerelease and build metadata are ignored
+    function _cmpVersion(_a, _b) {
+        // Adam's hooks mods are registered with a float version
+        if (typeof _a == "float" || typeof _a == "integer") return _a <=> _b.tofloat();
+        local a = _versionParts(_a.tostring()), b = _versionParts(_b.tostring());
+        local n = a.len() > b.len() ? a.len() : b.len();
+        for (local i = 0; i < n; i++) {
+            local x = i < a.len() ? a[i] : 0, y = i < b.len() ? b[i] : 0;
+            if (x != y) return x <=> y;
+        }
+        return 0;
+    }
+    function _versionParts(_v) {
+        local m = regexp(@"^[\d.]+").search(_v);
+        return m == null ? [] : split(_v.slice(m.begin, m.end), ".").map(@(p) p.tointeger());
     }
     function validatePair(_lang, _pair) {
         if (!("en" in _pair) && !("id" in _pair))
@@ -418,3 +463,4 @@ Table.extend(def, {
     }
 })
 def._ <- def.translate.bindenv(def); // Make it usable in map()
+
