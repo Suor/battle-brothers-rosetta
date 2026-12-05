@@ -18,6 +18,7 @@ Options:
                       yt (Yandex Translate), claude35 (Anthropic Claude-3.5-sonnet)
     -r<file>      Use this as reference translation
     -c<file>      Check mode: report new, unmatched and partial entries, exit 1 if any
+    -v<version>   Version of the mod sources, detected from scripts/!mods_preload by default
     -f            Overwrite existing files
     -q            Less output
     -x            Stop on error
@@ -59,7 +60,7 @@ NUT_FOOTER = """
 ]
 ::Rosetta.add(rosetta, pairs);""".lstrip()
 
-OPTS = {"lang": "ru", "engine": None, "ref": None, "check": None,
+OPTS = {"lang": "ru", "engine": None, "ref": None, "check": None, "version": None,
         "debug": False, "failfast": False, "context": False, "quiet": False}
 
 def main():
@@ -69,7 +70,7 @@ def main():
 
     bool_opts = {"f": "force", "t": "tabs", "d": "debug", "x": "failfast", "q": "quiet"}
     long_opts = {"context": "context"}
-    arg_opts = {"l": "lang", "t": "engine", "r": "ref", "c": "check"}
+    arg_opts = {"l": "lang", "t": "engine", "r": "ref", "c": "check", "v": "version"}
 
     # Parse options
     args = []
@@ -114,6 +115,8 @@ def main():
 
     if OPTS["ref"]:
         load_ref(OPTS["ref"])
+        print(extract_with_ref(args[0]), end='')
+        return
 
     extract_path(args[0])
 
@@ -138,11 +141,15 @@ def debug(*args):
 def run_check(*paths):
     out = lambda s: print(s, file=sys.stderr)
     new_blocks, unmatched_blocks, partial_blocks = check(*paths)
-
+    version, ref_version = _sources_version(paths), REF_INFO["version"]
+    stale = version and ref_version and cmp_version(version, ref_version) > 0
 
     if new_blocks or unmatched_blocks or partial_blocks or DUP_BLOCKS or DUP_CAPTURE_BLOCKS \
-            or BAD_PATTERN_BLOCKS:
+            or BAD_PATTERN_BLOCKS or OUT_OF_RANGE_BLOCKS or stale:
         print(yellow(f"CHECK: {OPTS['check']}"), file=sys.stderr)
+        if stale:
+            out(red(f"VERSION: the translation is for {ref_version}, the sources are {version},"
+                    " update it with -r"))
         if new_blocks:
             out(red("NEW:"))
             for b in new_blocks:
@@ -164,6 +171,10 @@ def run_check(*paths):
             out(red("DUP CAPTURES (a name is reused in 'en' - captures collapse to the last match, give each a unique name):"))
             for b in DUP_CAPTURE_BLOCKS:
                 out(_format(b))
+        if OUT_OF_RANGE_BLOCKS:
+            out(red(f"OUT OF RANGE (in the sources of {version}, but their block's condition excludes it):"))
+            for b in OUT_OF_RANGE_BLOCKS:
+                out(_format(b))
         if BAD_PATTERN_BLOCKS:
             out(red("BAD PATTERNS (raw extractor hint left in 'en' - rewrite as a <name:type> capture, it never matches at runtime):"))
             for b in BAD_PATTERN_BLOCKS:
@@ -175,6 +186,7 @@ def run_check(*paths):
 
 def check(*paths):
     lang = OPTS["lang"]
+    version = _sources_version(paths)
     collected = []
     if len(paths) == 1:
         extract_path(paths[0], out=collected.append)
@@ -191,7 +203,10 @@ def check(*paths):
     for b in collected:
         if f'{lang} = ""' not in b and re.search(r'<[\w.]+:t>', b):
             used_ens.update(_comment_strings(b))
-    unmatched_blocks = [REF_BLOCKS[en] for en in set(REF_BLOCKS) - used_ens]
+    unmatched_blocks = [REF_BLOCKS[en] for en in set(REF_BLOCKS) - used_ens
+                        if _cond_active(REF_CONDS.get(en), version)]
+    OUT_OF_RANGE_BLOCKS.extend(REF_ALL_BLOCKS[en] for en in used_ens
+                               if en in REF_ALL_BLOCKS and not _cond_active(REF_CONDS[en], version))
 
     new_set = set(new_blocks)
     seen = set()
@@ -230,7 +245,7 @@ r')')
 
 def iter_ref_tokens(text):
     for m in _REF_TOKEN_RE.finditer(text):
-        yield m.group(0), m.lastgroup, m.group(m.lastgroup)
+        yield m.start(), m.group(0), m.lastgroup, m.group(m.lastgroup)
 
 REF_PAIRS = {}
 REF_RULES = defaultdict(list)
@@ -239,6 +254,10 @@ REF_BLOCKS = {}   # en -> block, for all non-silent ref entries; used to report 
 DUP_BLOCKS = []
 DUP_CAPTURE_BLOCKS = []  # en patterns reusing a capture name - they collapse to the last match
 BAD_PATTERN_BLOCKS = []  # en patterns left as raw extractor hints, e.g. <item.getName()>
+REF_CONDS = {}           # en -> version condition of its ::Rosetta.add() block, None for all versions
+REF_ALL_BLOCKS = {}      # en -> block, skip_unmatched ones included
+REF_INFO = {"version": None, "text": ""}  # mod version the translation is checked against
+OUT_OF_RANGE_BLOCKS = []  # strings found in sources whose block condition excludes their version
 
 _CAPTURE_RE = re.compile(r'<(\w+):\w+>')
 def _dup_captures(en):
@@ -258,9 +277,15 @@ def load_ref(ref_file, silent=False):
     if not OPTS["quiet"] and not hasattr(ref_file, 'read'):
         print(yellow(f"REF: {ref_file}"), file=sys.stderr)
     with (ref_file if hasattr(ref_file, 'read') else open(ref_file)) as fd:
+        text = fd.read()
+        if not silent:
+            REF_INFO["text"] = text
+            if version := re_find(r'\bmod\s*=\s*\{[^}]*\bversion\s*=\s*"?([\d.]+)', text):
+                REF_INFO["version"] = version
+        conds = _cond_regions(text)
         block, en, code, meat = '', None, [], False
         level = 0
-        for m, tok, val in iter_ref_tokens(fd.read()):
+        for pos, m, tok, val in iter_ref_tokens(text):
             block += m
             if tok == 'open':
                 if level <= 0:
@@ -273,6 +298,9 @@ def load_ref(ref_file, silent=False):
                         DUP_BLOCKS.append(block)
                         continue
                     pair = '' if silent else block
+                    if en and not silent:
+                        REF_ALL_BLOCKS[en] = block
+                        REF_CONDS[en] = next((c for start, end, c in conds if start < pos < end), None)
                     # Ref by commented out code
                     if code:
                         CODE_RULES[_code_key(code)] += pair
@@ -305,6 +333,62 @@ def load_ref(ref_file, silent=False):
             elif tok == 'other':
                 if level > 0:
                     meat = True
+
+_COND_ADD_RE = re.compile(r'::Rosetta\.add\(\s*\w+\s*,\s*"([^"]*)"\s*,\s*\[')
+_ADD_END_RE = re.compile(r'\n\s*\]\s*\)\s*;?')
+
+def _cond_regions(text):
+    regions = []
+    for m in _COND_ADD_RE.finditer(text):
+        end = _ADD_END_RE.search(text, m.end())
+        regions.append((m.end(), end.start() if end else len(text), m.group(1)))
+    return regions
+
+_COND_PART_RE = re.compile(r'^([<>!=]=?)\s*(\S+)$')
+
+def _version_key(v):
+    return [int(p) for p in re_find(r'^[\d.]*', str(v)).split('.') if p]
+
+def cmp_version(a, b):
+    # Mirrors rosetta/core.nut: Adam's hooks mods are registered with a float version
+    if not re.match(r'^\d+\.\d+\.\d+', str(a)):
+        x, y = float(a), float(b)
+    else:
+        x, y = _version_key(a), _version_key(b)
+        n = max(len(x), len(y))
+        x, y = x + [0] * (n - len(x)), y + [0] * (n - len(y))
+    return (x > y) - (x < y)
+
+def version_matches(version, cond):
+    for part in cond.split(','):
+        m = _COND_PART_RE.match(part.strip())
+        if not m:
+            exit(f"Bad version condition '{cond}'")
+        op, c = m.group(1), cmp_version(version, m.group(2))
+        ok = {'<': c < 0, '<=': c <= 0, '>': c > 0, '>=': c >= 0, '!=': c != 0}.get(op, c == 0)
+        if not ok:
+            return False
+    return True
+
+def _cond_active(cond, version):
+    return cond is None or version is None or version_matches(version, cond)
+
+_REGISTER_VERSION_RE = re.compile(r'mods_registerMod\(\s*"[^"]*"\s*,\s*(\d[\d.]*)')
+_VERSION_RE = re.compile(r'\bVersion\s*(?:=|<-)\s*(?:"(\d[^"]*)"|(\d[\d.]*))')
+
+def detect_version(paths):
+    for path in map(Path, paths):
+        files = sorted(path.glob("scripts/!mods_preload/*.nut")) if path.is_dir() else [path]
+        for f in files:
+            code = f.read_text(encoding='utf8', errors='replace')
+            if m := _REGISTER_VERSION_RE.search(code) or _VERSION_RE.search(code):
+                return next(g for g in m.groups() if g)
+
+def _sources_version(paths):
+    version = OPTS["version"] or detect_version(paths)
+    if version is None and any(REF_CONDS.values()):
+        exit("Can't detect the mod version of the sources, pass it with -v")
+    return version
 
 LITERAL_SUB_RES = {  # mirror of subRes in rosetta/core.nut for captures matching plain literals
     'int': r'|[+\-]?\d+',
@@ -399,6 +483,59 @@ def extract_path(path, out=print):
         out(NUT_FOOTER)
     else:
         exit("File not found: " + str(path))
+
+def extract_with_ref(path):
+    pieces = []
+    extract_path(path, out=pieces.append)
+    version, ref_version = _sources_version([path]), REF_INFO["version"]
+    if version is None or ref_version is None:
+        return '\n'.join(pieces) + '\n'
+
+    # A string gone from the sources gets an upper bound, a new one a lower bound:
+    # both are versions where the absence was seen, versions in between keep the pair
+    newer = cmp_version(version, ref_version) > 0
+    groups, emitted = {None: []}, set()
+    for piece in pieces[1:-1]:
+        cond = None
+        if (en := _block_en(piece)) is not None:
+            emitted.add(en)
+            if en in REF_CONDS:
+                cond = REF_CONDS[en]
+                if not _cond_active(cond, version):
+                    warn(f"BACK IN SOURCES, moved to all versions: {en}")
+                    cond = None
+            elif newer:
+                cond = f">{ref_version}"
+        groups.setdefault(cond, []).append(piece)
+    for en, block in REF_ALL_BLOCKS.items():
+        if en in emitted:
+            continue
+        cond = REF_CONDS[en]
+        if not _SKIP_UNMATCHED_RE.search(block) and _cond_active(cond, version):
+            if not newer:
+                continue
+            cond = (cond + ", " if cond else "") + f"<{version}"
+        groups.setdefault(cond, []).append(_format(block))
+
+    out = [_ref_header(version) or pieces[0]] + groups.pop(None) + [NUT_FOOTER]
+    for cond, group in groups.items():
+        out += [f'::Rosetta.add(rosetta, "{cond}", ['] + group + [']);']
+    return '\n'.join(out) + '\n'
+
+def _block_en(piece):
+    if m := re.search(r'(?:^|\{)\s*en\s*=\s*("(?:[^"\\]|\\.)+")', piece, re.MULTILINE):
+        return ast.literal_eval(m.group(1))
+
+def _ref_header(version):
+    text = REF_INFO["text"]
+    if (end := text.find('local pairs = [')) >= 0:
+        header = text[:end + len('local pairs = [')]
+    elif (end := text.find('::Rosetta.add(')) >= 0:
+        header = text[:end] + 'local pairs = ['
+    else:
+        return None
+    return re.sub(r'(\bmod\s*=\s*\{[^}]*\bversion\s*=\s*)("?)[\d.]+"?',
+                  lambda m: m.group(1) + m.group(2) + version + m.group(2), header, count=1)
 
 def extract_dir(path, out=print):
     extract_files(sorted(path.glob("**/*.nut")), out)

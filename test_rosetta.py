@@ -7,7 +7,9 @@ import sys
 import pytest
 from rosetta import extract, load_ref, run_check, check, OPTS, \
     SEEN, REF_PAIRS, REF_RULES, CODE_RULES, REF_BLOCKS, KNOWN_WORDS, _refresh_code, \
-    DUP_CAPTURE_BLOCKS, _dup_captures, BAD_PATTERN_BLOCKS, _bad_pattern_captures
+    DUP_CAPTURE_BLOCKS, _dup_captures, BAD_PATTERN_BLOCKS, _bad_pattern_captures, \
+    REF_CONDS, REF_ALL_BLOCKS, REF_INFO, OUT_OF_RANGE_BLOCKS, detect_version, version_matches, \
+    extract_with_ref
 
 OPTS['context'] = True
 OPTS['debug'] = True
@@ -905,6 +907,11 @@ def clear_ref():
     KNOWN_WORDS.clear()
     DUP_CAPTURE_BLOCKS.clear()
     BAD_PATTERN_BLOCKS.clear()
+    REF_CONDS.clear()
+    REF_ALL_BLOCKS.clear()
+    REF_INFO.update(version=None, text='')
+    OUT_OF_RANGE_BLOCKS.clear()
+    OPTS['version'] = None
 
 def _check(code, ref):
     import tempfile
@@ -943,3 +950,105 @@ def test_check_skip_unmatched(clear_ref):
 def test_no_letters_and_css_sizes_are_not_text():
     code = 'local labels = ["off", "1%", "-5", "8rem", "1.5px", "10 rem"]'
     assert [p['en'] for p in list_pairs(code)] == ["off", "10 rem"]
+
+
+# Version conditions
+
+VERSIONED_REF = dedent('''\
+    local rosetta = {
+        mod = {id = "mod_x", version = "1.2.0"}
+        lang = "ru"
+    }
+    local pairs = [
+        {
+            en = "Stays"
+            ru = "Остаётся"
+        }
+        {
+            en = "Goes away"
+            ru = "Уходит"
+        }
+    ]
+    ::Rosetta.add(rosetta, pairs);
+    ::Rosetta.add(rosetta, "<1.2.0", [
+        {
+            en = "Long gone"
+            ru = "Давно ушло"
+        }
+    ]);
+''')
+
+def test_load_ref_conditions(clear_ref):
+    load_ref(io.StringIO(VERSIONED_REF))
+    assert REF_CONDS == {"Stays": None, "Goes away": None, "Long gone": "<1.2.0"}
+    assert REF_INFO["version"] == "1.2.0"
+
+def test_version_matches():
+    assert [version_matches("1.10.0", c) for c in [">1.2", "<1.3.0", ">=1.10.0, <2", "!=1.10.0"]] \
+        == [True, False, True, False]
+    assert [version_matches("2.1", c) for c in ["<2.10", "=2.10", ">2"]] == [False, True, True]
+
+def test_detect_version(tmp_path):
+    preload = tmp_path / "scripts" / "!mods_preload"
+    preload.mkdir(parents=True)
+    (preload / "mod_x.nut").write_text('::X <- {\n    ID = "mod_x"\n    Version = "1.3.0"\n}\n')
+    assert detect_version([tmp_path]) == "1.3.0"
+    (preload / "mod_x.nut").write_text('::mods_registerMod("mod_x", 2.1, "X");\n')
+    assert detect_version([tmp_path]) == "2.1"
+
+def _versioned_check(code, version):
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as tmpdir:
+        (Path(tmpdir) / "m.nut").write_text(code)
+        load_ref(io.StringIO(VERSIONED_REF))
+        SEEN.clear()
+        OPTS['version'] = version
+        return check(Path(tmpdir))
+
+def test_check_skips_blocks_of_other_versions(clear_ref):
+    new_blocks, unmatched_blocks, _ = _versioned_check('a = "Stays"; b = "Goes away"', "1.2.0")
+    assert (new_blocks, unmatched_blocks, OUT_OF_RANGE_BLOCKS) == ([], [], [])
+
+def test_check_reports_string_out_of_its_range(clear_ref):
+    _versioned_check('a = "Stays"; b = "Goes away"; c = "Long gone"', "1.2.0")
+    assert [re.search(r'en = "(.*)"', b).group(1) for b in OUT_OF_RANGE_BLOCKS] == ["Long gone"]
+
+def test_ref_new_version_regroups(clear_ref, tmp_path):
+    (tmp_path / "m.nut").write_text('a = "Stays"; b = "Fresh"')
+    load_ref(io.StringIO(VERSIONED_REF))
+    SEEN.clear()
+    OPTS['version'] = "1.3.0"
+    assert extract_with_ref(tmp_path / "m.nut") == dedent('''\
+        local rosetta = {
+            mod = {id = "mod_x", version = "1.3.0"}
+            lang = "ru"
+        }
+        local pairs = [
+            // FILE: %s
+            {
+                en = "Stays"
+                ru = "Остаётся"
+            }
+        ]
+        ::Rosetta.add(rosetta, pairs);
+        ::Rosetta.add(rosetta, ">1.2.0", [
+            // context: b
+            {
+                en = "Fresh"
+                ru = ""
+            }
+        ]);
+        ::Rosetta.add(rosetta, "<1.3.0", [
+            {
+                en = "Goes away"
+                ru = "Уходит"
+            }
+        ]);
+        ::Rosetta.add(rosetta, "<1.2.0", [
+            {
+                en = "Long gone"
+                ru = "Давно ушло"
+            }
+        ]);
+    ''') % (tmp_path / "m.nut")
