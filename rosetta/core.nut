@@ -320,6 +320,9 @@ Table.extend(def, {
                 local pn = p.len();
                 if (pos + pn > sn || _str.slice(pos, pos + pn) != p) return null;
                 pos += pn;
+            } else if (p.sub == "line" && pos == sn) {
+                // the engine's regexp never matches at the end of input, even an empty one
+                matches[p.name] <- "";
             } else if (p.sub != "str") {
                 local re = subRes[p.sub];
                 local m = re.search(_str, pos);
@@ -400,4 +403,3 @@ Table.extend(def, {
     }
 })
 def._ <- def.translate.bindenv(def); // Make it usable in map()
-

@@ -170,6 +170,15 @@ setup({
 })
 assertTr("first\nthen rest", "first\nдалее rest");
 
+// :line at the very end matches an empty rest
+setup({
+    mode = "pattern"
+    en = "Buy price: <price:val_tag>%<tail:line>"
+    ru = "Цена покупки: <price>%<tail>"
+})
+assertTr("Buy price: [color=#8f1e1e]120[/color]%", "Цена покупки: [color=#8f1e1e]120[/color]%");
+assertTr("Buy price: [color=#8f1e1e]120[/color]% vs 100", "Цена покупки: [color=#8f1e1e]120[/color]% vs 100");
+
 // Limitation: :line is greedy and the engine doesn't backtrack -- same family
 // of issues as :str via single regex. Don't place :line before a non-\n anchor;
 // it will eat it whole and the rule won't match.
