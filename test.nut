@@ -23,6 +23,16 @@ function setup(_pairs) {
 }
 ::Rosetta.activate("ru");
 
+// Pairs for a mod registered after adding them are loaded once all mods are registered,
+// pairs for a mod that isn't installed are not
+def.maps = {};
+def.add({mod = {id = "mod_absent", version = "1.0.0"}, lang = "ru"}, [{en = "never", ru = "никогда"}]);
+def.add({mod = {id = "mod_late", version = "1.0.0"}, lang = "ru"}, [{en = "late", ru = "поздно"}]);
+assertEq("ru" in def.maps, false);
+::Hooks.register("mod_late", "1.0.0", "Late");
+def.addPending();
+assertEq([def.translate("never"), def.translate("late")], ["never", "поздно"]);
+
 // A slider without labels shares its values array as labels, the values stay untranslated
 setup({en = "never", ru = "никогда"});
 local values = ["never"];

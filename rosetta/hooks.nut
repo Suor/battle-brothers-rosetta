@@ -20,6 +20,8 @@ local function makeGetter(_field) {
     }
 }
 
+mod.queue(@() def.addPending(), ::Hooks.QueueBucket.First);
+
 mod.queue("<mod_msu", function () {
     mod.hook("scripts/items/item", function (q) {
         // q.getName = simpleGetter;

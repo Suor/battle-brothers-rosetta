@@ -1,11 +1,16 @@
 ::Hooks <- {
+    Mods = {}
     function register(_id, _version, _name) {
+        Mods[_id] <- {getVersion = @() _version};
         return {
             function require(...) {}
             function queue(...) {}
         }
     }
+    function hasMod(_id) {return _id in Mods}
+    function getMod(_id) {return Mods[_id]}
     QueueBucket = {
+        First = 0
         Late = 4
     }
     SQClass = {

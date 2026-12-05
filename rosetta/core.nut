@@ -20,8 +20,18 @@ Table.extend(def, {
     }
 
     maps = {}
+    pending = []
     function add(_def, _pairs) {
         local lang = _def.lang;
+        if (!::Hooks.hasMod(_def.mod.id)) {
+            // A mod may add its pairs before registering itself, recheck once all mods are registered
+            if (pending != null) {
+                pending.push([_def, _pairs]);
+                return;
+            }
+            Log.log("Skipping " + lang + " pairs for " + _def.mod.id + ", it's not installed");
+            return;
+        }
         Log.log("Adding " + _pairs.len() + " " + lang + " pairs in " + _def.mod.id);
         if (!(lang in langs))
             throw "Please register your language with ::Rosetta.addLang(" + lang + ", ...) first";
@@ -52,6 +62,11 @@ Table.extend(def, {
                 Stats.log("most used keys", ruleCounts, {filter = @(k, v) k == "" || v >= limit});
             }
         }
+    }
+    function addPending() {
+        local list = pending;
+        pending = null;
+        foreach (args in list) add(args[0], args[1]);
     }
     function validatePair(_lang, _pair) {
         if (!("en" in _pair) && !("id" in _pair))
