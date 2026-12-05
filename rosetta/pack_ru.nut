@@ -39,6 +39,15 @@ local pairs = [
     }
     {
         mode = "pattern"
+        en = "<bonus:val_tag> Fatigue"
+        ru = "<bonus> к выносливости"
+    }
+    {
+        en = "Further mutations will cause a longer period of sickness"
+        ru = "Последующие изменения вызовут более длительное недомогание"
+    }
+    {
+        mode = "pattern"
         en = "<bonus:val_tag> Resolve"
         ru = "<bonus> к решимости"
     }
