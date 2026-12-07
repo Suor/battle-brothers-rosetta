@@ -77,6 +77,16 @@ local pairs = [
         ru = "<bonus> к защите в дальнем бою"
     }
     {
+        mode = "pattern"
+        en = "<bonus:val_tag> Melee and Ranged Skill"
+        ru = "<bonus> к навыку ближнего и дальнего боя"
+    }
+    {
+        mode = "pattern"
+        en = "<bonus:val_tag> Melee and Ranged Defense"
+        ru = "<bonus> к защите в ближнем и дальнем бою"
+    }
+    {
         // text = "[color=" + this.Const.UI.Color.NegativeValue + "]-1[/color] Vision"
         mode = "pattern"
         en = "<bonus:val_tag> Vision"
