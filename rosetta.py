@@ -48,16 +48,17 @@ from pprint import pprint, pformat
 
 
 NUT_HEADER = """
-if (!("Rosetta" in getroottable())) return;
-
 local rosetta = {{
-    mod = {{id = "mod_", version = "..."}}
+    mod = {{id = "mod_...", version = "..."}}
     author = "..."
     lang = "{lang}"
     min_rosetta = "0.5.0"
 }}
-if ("checkVersion" in ::Rosetta ? !::Rosetta.checkVersion(rosetta)
-        : ::Hooks.SQClass.ModVersion(::Rosetta.Version) < ::Hooks.SQClass.ModVersion(rosetta.min_rosetta)) return;
+
+if (!("Rosetta" in getroottable())) return;
+if ("checkVersion" in ::Rosetta) {{ if (!::Rosetta.checkVersion(rosetta)) return }}
+else if (::Hooks.SQClass.ModVersion(::Rosetta.Version) < ::Hooks.SQClass.ModVersion(rosetta.min_rosetta)) return;
+
 local pairs = [""".lstrip()
 NUT_FOOTER = """
 ]
