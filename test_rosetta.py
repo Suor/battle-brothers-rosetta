@@ -255,6 +255,18 @@ def test_index():
     code = '"Captain, it is I, " + bros[2].getName() + ", who commands ..."'
     assert list_en(code) == ['Captain, it is I, <bros[2].getName()>, who commands ...']
 
+def test_index_and_field_not_str():
+    code = 'a.T <- M[f("background." + x)].T;'
+    assert list_en(code) == ['background.<x>']
+    code = 'a.V <- M[f("background." + x)];'
+    assert list_en(code) == ['background.<x>']
+
+def test_bool_not_str():
+    code = 'local ok = !isBackground(bro, "surgeon") && hasInjury(bro);'
+    assert list_en(code) == []
+    code = 'local ok = !("str " + x);'
+    assert list_en(code) == []
+
 def test_kind_of():
     code = 'this.isKindOf(this.getContainer().getActor().get(), "player")'
     assert list_en(code) == []

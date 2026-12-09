@@ -807,7 +807,7 @@ def value_destroyed(stream):
 
 def expr_destroyed(stream):
     peek_back = stream.peek(-1)
-    if peek_back.val in {'throw', 'typeof', 'case', '==', '!=', '>=', '<='}:
+    if peek_back.val in {'throw', 'typeof', 'case', '!', '==', '!=', '>=', '<='}:
         return True
 
     if peek_back.val == '(':
@@ -839,14 +839,14 @@ def is_str_expr(expr):
     elif expr.op == 'call':
         return re.search(FORMAT_FUNCS_RE, expr.val[0].val)
     elif expr.op == 'expr':
-        if expr.val[0].val in ('[', '{'):
+        if expr.val[0].val in ('[', '{', '!'):
             return False
-        elif len(expr.val) >= 2 and expr.val[1].val == 'in':
+        elif any(t.op == 'op' and t.val in BOOL_OPS for t in expr.val):
             return False
         # A call chain a(...).b("str") is an operand, not a concatenation: its value is the
-        # last call's, so it falls under the same rule as a bare call.
+        # last call's, so it falls under the same rule as a bare call; a[...] or a.b is no string.
         elif not any(t.op == 'op' and t.val in BINARY_OPS for t in expr.val):
-            return is_str_expr(expr.val[-1])
+            return expr.val[-1].op == 'call' and is_str_expr(expr.val[-1])
     return True
 
 
@@ -935,7 +935,8 @@ def revert_pos(func):
 
 
 UNARY_OPS = {'!', '-', '--', '++'}
-BINARY_OPS = {'==', '>=', '<=', '!=', 'in', '&&', '||'} | set('+-/*<>')
+BOOL_OPS = {'==', '>=', '<=', '!=', 'in', '&&', '||', '<', '>'}
+BINARY_OPS = BOOL_OPS | set('+-/*')
 
 def parse_expr(stream):
     args = []
