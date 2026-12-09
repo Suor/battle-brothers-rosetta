@@ -980,6 +980,20 @@ def test_check_file_list(clear_ref):
         new_blocks, _, _ = check(d / "a.nut", d / "b.nut", d / "rosetta_ru.nut")
     assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one", "Fresh two"]
 
+def test_check_several_dirs(clear_ref):
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as tmpdir:
+        d = Path(tmpdir)
+        (d / "scripts").mkdir()
+        (d / "hooks" / "deep").mkdir(parents=True)
+        (d / "scripts" / "a.nut").write_text('local x = "Fresh one";')
+        (d / "hooks" / "deep" / "b.nut").write_text('local y = "Fresh two";')
+        load_ref(io.StringIO('local pairs = []'))
+        SEEN.clear()
+        new_blocks, _, _ = check(d / "scripts", d / "hooks")
+    assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one", "Fresh two"]
+
 def test_check_skip_unmatched(clear_ref):
     """A pair for a string glued at runtime is never extracted, `skip_unmatched = true` says it's expected"""
     new_blocks, unmatched_blocks, partial_blocks = _check(

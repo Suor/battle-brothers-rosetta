@@ -191,7 +191,8 @@ def check(*paths):
     if len(paths) == 1:
         extract_path(paths[0], out=collected.append)
     else:
-        extract_files(map(Path, paths), out=collected.append)
+        extract_files([f for p in map(Path, paths) for f in (sorted(p.glob("**/*.nut")) if p.is_dir() else [p])],
+                      out=collected.append)
 
     new_blocks = [b for b in collected if f'{lang} = ""' in b]
 
