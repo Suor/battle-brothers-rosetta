@@ -225,7 +225,8 @@ def _leaked_literals(block, seen):
         if re.search(r'^[+-]\d+%?$', s): continue
         if s in seen: continue
         seen.add(s)
-        if set(_iter_keys(s)) <= KNOWN_WORDS: continue
+        # _iter_keys passes signed numbers as words, a number is not a literal to translate
+        if {k for k in _iter_keys(s) if not re.fullmatch(r'[+-]\d[\d.,]*', k)} <= KNOWN_WORDS: continue
         leaked.append(s)
     return leaked
 

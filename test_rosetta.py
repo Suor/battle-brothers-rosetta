@@ -610,6 +610,17 @@ def test_check_int_capture_matches_hardcoded_number(clear_ref):
     assert unmatched_blocks == []
     assert partial_blocks == []
 
+def test_check_partial_ignores_signed_numbers_in_bbcode_fragments(clear_ref):
+    """A colorized "-5%" baked into the literal is covered by a :val_tag capture, not a leaked word."""
+    code = 'text = "Has [color=" + this.Const.UI.Color.NegativeValue + "]-5%[/color] chance to hit"'
+    ref = dedent('''\
+        {
+            mode = "pattern"
+            en = "Has <bonus:val_tag> chance to hit"
+            ru = "<bonus> к шансу на попадание"
+        }''')
+    assert _check(code, ref) == ([], [], [])
+
 def test_check_partial_skips_new_blocks(clear_ref):
     """When source string changes (NEW) and old ref is UNMATCHED, the NEW block
     must not also appear in PARTIAL — it's already covered by the NEW report."""
