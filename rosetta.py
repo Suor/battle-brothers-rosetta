@@ -780,6 +780,11 @@ def extract_expr(stream, lines):
             stream.pos = prev_pos
             return None
 
+        if is_bool_expr(expr):
+            debug('bool')
+            stream.pos = prev_pos
+            return None
+
         if is_str_expr(expr):
             return expr
 
@@ -811,6 +816,8 @@ def expr_destroyed(stream):
         return True
 
     if peek_back.val == '(':
+        if stream.peek(-2).val in {'if', 'while'}:
+            return True
         func = _extract_lhs(stream, 1)
         if FIRST_ARG_STOP_RE.search(func) or STOP_FUNCS_RE.search(func):
             return True
@@ -833,15 +840,21 @@ def _extract_lhs(stream, i=0):
             break
     return ''.join(stream.peek(-j).val for j in range(i - 1, start, -1))
 
+def is_bool_expr(expr):
+    """A condition, its value and everything in it is never shown"""
+    if expr.op != 'expr' or expr.val[0].val in ('[', '{'):  # a literal's tokens are flat, not ops
+        return False
+    return expr.val[0].val == '!' or any(t.op == 'op' and t.val in BOOL_OPS for t in expr.val)
+
 def is_str_expr(expr):
     if expr.op == 'func':  # bare function literal never carries a translatable string
         return False
     elif expr.op == 'call':
         return re.search(FORMAT_FUNCS_RE, expr.val[0].val)
     elif expr.op == 'expr':
-        if expr.val[0].val in ('[', '{', '!'):
+        if expr.val[0].val in ('[', '{'):
             return False
-        elif any(t.op == 'op' and t.val in BOOL_OPS for t in expr.val):
+        elif len(expr.val) >= 2 and expr.val[1].val == 'in':
             return False
         # A call chain a(...).b("str") is an operand, not a concatenation: its value is the
         # last call's, so it falls under the same rule as a bare call; a[...] or a.b is no string.
@@ -935,8 +948,8 @@ def revert_pos(func):
 
 
 UNARY_OPS = {'!', '-', '--', '++'}
-BOOL_OPS = {'==', '>=', '<=', '!=', 'in', '&&', '||', '<', '>'}
-BINARY_OPS = BOOL_OPS | set('+-/*')
+BOOL_OPS = {'==', '>=', '<=', '!=', '&&', '||', '<', '>'}  # not `in`, foreach has it too
+BINARY_OPS = BOOL_OPS | {'in'} | set('+-/*')
 
 def parse_expr(stream):
     args = []

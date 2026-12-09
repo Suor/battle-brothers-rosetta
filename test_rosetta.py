@@ -267,6 +267,26 @@ def test_bool_not_str():
     code = 'local ok = !("str " + x);'
     assert list_en(code) == []
 
+def test_condition_not_str():
+    code = 'if (text.find("bleeding damage") != null) foo();'
+    assert list_en(code) == []
+    code = 'if (x) foo(); else if (hasState("Offer")) bar();'
+    assert list_en(code) == []
+    code = 'while ("str " + x) foo();'
+    assert list_en(code) == []
+    code = 'if (x) s += "Some text";'
+    assert list_en(code) == ['Some text']
+
+def test_compared_not_str():
+    code = 'local i = text.find("needle") != null;'
+    assert list_en(code) == []
+    code = 'local b = "a " + x == y;'
+    assert list_en(code) == []
+    code = 'foo(x == 1, "Some text");'
+    assert list_en(code) == ['Some text']
+    code = 'local t = x == 1 ? "Yes text" : "No text";'
+    assert list_en(code) == ['Yes text', 'No text']
+
 def test_kind_of():
     code = 'this.isKindOf(this.getContainer().getActor().get(), "player")'
     assert list_en(code) == []
