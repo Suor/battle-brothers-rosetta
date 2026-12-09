@@ -290,7 +290,8 @@ than in the mod-specific file.
 | Hitpoints / HP   | ОЗ                 | The abbreviation, as in the game UI — NOT `здоровье`/`здоровья` in stat lines (e.g. `+5 ОЗ`). |
 | Perk             | навык              | |
 | Perk tree        | дерево навыков     | |
-| Background       | происхождение      | Same word also translates the company **Origin** (DLC: «Выбор происхождения») and noble/lowborn birth in flavor text — don't invent a separate word for a brother's background. |
+| Background       | предыстория        | A brother's background, as the game's tooltip «Предыстория: Летописец». |
+| Origin           | происхождение      | The company's starting scenario («Выбор происхождения»); also noble/lowborn birth in flavor text. |
 
 ### Event / combat log style
 
