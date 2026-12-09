@@ -45,6 +45,15 @@ def.add(modT, ">= 1.10.0", [{en = "later", ru = "позже"}]);
 assertEq(["all" "new" "gone" "mid" "later"].map(@(s) def.translate(s)),
          ["все" "новое" "gone" "середина" "later"]);
 
+// Pairs needing a newer Rosetta are refused with an error
+local logError = ::logError, errors = [];
+::logError = @(_s) errors.push(_s);
+local results = [def.checkVersion({mod = {id = "mod_t"}, lang = "ru", min_rosetta = def.Version}),
+                 def.checkVersion({mod = {id = "mod_t"}, lang = "ru", min_rosetta = "99.0.0"})];
+::logError = logError;
+assertEq(results, [true, false]);
+assertEq(errors, ["mod_t ru pairs need Rosetta 99.0.0 or newer, " + def.Version + " is installed"]);
+
 // Adam's hooks mods are registered with a float version
 ::Hooks.Mods["mod_f"] <- {getVersion = @() 2.1};
 local modF = {mod = {id = "mod_f", version = 2.1}, lang = "ru"};

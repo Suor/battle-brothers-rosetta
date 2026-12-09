@@ -83,6 +83,13 @@ Table.extend(def, {
         pending = null;
         foreach (args in list) add(args[0], args[1], args[2]);
     }
+    function checkVersion(_def) {
+        if (_cmpVersion(def.Version, _def.min_rosetta) >= 0) return true;
+        ::logError(format("%s %s pairs need Rosetta %s or newer, %s is installed",
+            _def.mod.id, _def.lang, _def.min_rosetta, def.Version));
+        return false;
+    }
+
     condRe = regexp(@"^([<>!=]=?)\s*([^\s]+)$")
     function _versionMatches(_installed, _cond, _modId) {
         foreach (part in split(_cond, ",")) {
