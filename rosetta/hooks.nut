@@ -30,6 +30,7 @@ mod.queue("<mod_msu", function () {
     mod.hook("scripts/skills/skill", function (q) {
         // q.getName = simpleGetter;
         q.getDescription = makeGetter("Description");
+        q.getKilledString = simpleGetter;
     })
 
     // Need to hook earlier because if Nested Tooltips messing these
