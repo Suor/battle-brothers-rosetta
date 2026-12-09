@@ -49,7 +49,10 @@ from pprint import pprint, pformat
 
 NUT_HEADER = """
 if (!("Rosetta" in getroottable())) return;
-if (::Hooks.SQClass.ModVersion(::Rosetta.Version) < ::Hooks.SQClass.ModVersion("0.5.0")) return;
+if (::Hooks.SQClass.ModVersion(::Rosetta.Version) < ::Hooks.SQClass.ModVersion("0.5.0")) {{
+    ::logError("These {lang} pairs need Rosetta 0.5.0 or newer, " + ::Rosetta.Version + " is installed");
+    return;
+}}
 
 local rosetta = {{
     mod = {{id = "mod_", version = "..."}}
