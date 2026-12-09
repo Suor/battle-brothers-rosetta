@@ -245,7 +245,8 @@ Options:
     -t<engine>    Use automatic translation. Available options are:
                       yt (Yandex Translate), claude35 (Anthropic Claude-3.5-sonnet)
     -r<file>      Use this as reference translation
-    -c<file>      Check mode: report new, unmatched and partial entries, exit 1 if any
+    -c<file>      Check mode: report new, unmatched and partial entries, exit 1 if any,
+                  2 if a source failed to extract
     -f            Overwrite existing files
     -q            Less output
     -x            Stop on error

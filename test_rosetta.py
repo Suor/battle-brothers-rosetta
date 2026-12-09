@@ -5,7 +5,7 @@ from textwrap import dedent
 
 import sys
 import pytest
-from rosetta import extract, load_ref, run_check, check, OPTS, \
+from rosetta import extract, load_ref, run_check, check, OPTS, FAILED_FILES, \
     SEEN, REF_PAIRS, REF_RULES, CODE_RULES, REF_BLOCKS, KNOWN_WORDS, _refresh_code, \
     DUP_CAPTURE_BLOCKS, _dup_captures, BAD_PATTERN_BLOCKS, _bad_pattern_captures, \
     REF_CONDS, REF_ALL_BLOCKS, REF_INFO, OUT_OF_RANGE_BLOCKS, detect_version, version_matches, \
@@ -955,6 +955,7 @@ def clear_ref():
     REF_INFO.update(version=None, text='')
     OUT_OF_RANGE_BLOCKS.clear()
     OPTS['version'] = None
+    FAILED_FILES.clear()
 
 def _check(code, ref):
     import tempfile
@@ -993,6 +994,17 @@ def test_check_several_dirs(clear_ref):
         SEEN.clear()
         new_blocks, _, _ = check(d / "scripts", d / "hooks")
     assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one", "Fresh two"]
+
+def test_check_fails_on_unparsed_files(clear_ref, monkeypatch):
+    monkeypatch.setitem(OPTS, 'failfast', False)
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as tmpdir:
+        (Path(tmpdir) / "bad.nut").write_bytes(b'local x = "\xff";')
+        load_ref(io.StringIO('local pairs = []'))
+        with pytest.raises(SystemExit) as e:
+            run_check(tmpdir)
+    assert e.value.code == 2
 
 def test_check_skip_unmatched(clear_ref):
     """A pair for a string glued at runtime is never extracted, `skip_unmatched = true` says it's expected"""

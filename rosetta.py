@@ -17,7 +17,8 @@ Options:
     -t<engine>    Use automatic translation. Available options are:
                       yt (Yandex Translate), claude35 (Anthropic Claude-3.5-sonnet)
     -r<file>      Use this as reference translation
-    -c<file>      Check mode: report new, unmatched and partial entries, exit 1 if any
+    -c<file>      Check mode: report new, unmatched and partial entries, exit 1 if any,
+                  2 if a source failed to extract
     -v<version>   Version of the mod sources, detected from scripts/!mods_preload by default
     -f            Overwrite existing files
     -q            Less output
@@ -180,6 +181,9 @@ def run_check(*paths):
             for b in BAD_PATTERN_BLOCKS:
                 out(_format(b))
         sys.exit(1)
+    elif FAILED_FILES:
+        out(red(f"FAILED to extract {len(FAILED_FILES)} files, see above"))
+        sys.exit(2)
     else:
         out(green("Rosetta OK"))
 
@@ -472,6 +476,8 @@ def _iter_keys(s):
 
 # Extraction
 
+FAILED_FILES = []  # sources that failed to extract, a check over them is incomplete
+
 FILES_SKIP_RE = re.compile(
     r'(\b|_)(rosetta(\w+)?|mocks|test|hack_msu)(\b|[_.-])|(?:^|[/\\])(!!redirect|~~finalize)')
 
@@ -562,6 +568,7 @@ def extract_files(files, out=print):
                 raise
             import traceback
             warn(traceback.format_exc())
+            FAILED_FILES.append(subfile)
             failed += 1
 
         count += 1
