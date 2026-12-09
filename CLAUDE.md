@@ -148,11 +148,13 @@ load.nut           - Testing helper
 
 ## Important Notes
 
+- Commits to the extractor (`rosetta.py`) are prefixed `ext: `.
+
 - The extractor uses **reference files** (`-r`) to preserve manual edits when updating translations. Always run extraction to a new file and use a diff tool (like Meld) to merge changes.
 
 - **Stop functions**: Functions like `logInfo`, `require`, `getSetting`, `isKindOf` are ignored because their arguments are internal identifiers, not user-facing text.
 
-- **Expression destruction**: Certain contexts destroy expressions for translation (throw, typeof, case, comparisons, .len()) because the string isn't displayed to users.
+- **Expression destruction**: Certain contexts destroy expressions for translation (throw, typeof, case, `!`, comparisons, `&&`/`||`, `if`/`while` conditions, .len()) because the string isn't displayed to users.
 
 - **Rewind algorithm**: When a string is found, the parser rewinds to potential expression starts (assignment, comma, paren, bracket) and tries parsing forward. This handles multi-line concatenations.
 
