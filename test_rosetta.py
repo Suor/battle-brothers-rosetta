@@ -178,6 +178,10 @@ def test_stop_func():
     code = '''::logInfo("mods_hookExactClass " + name);'''
     assert list_en(code) == []
 
+def test_stop_func_conflict_with():
+    code = '''mod.conflictWith("mod_legends < 16.0.0-alpha", "quicker");'''
+    assert list_en(code) == []
+
 def test_stop_func_ternary():
     code = ''' logInfo("mod_hooks: " + (cond ? friendlyName : "") + " version."); '''
     assert list_en(code) == []
