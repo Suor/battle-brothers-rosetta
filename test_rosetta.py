@@ -67,6 +67,18 @@ def test_str_in_array():
     ]
 
 
+def test_str_in_array_no_commas():
+    code = '''
+    this.m.Rumors = [
+        "Grim %settlement%."
+        "Dire %settlement%."
+    ];'''
+    assert [(p['_code'], p['en']) for p in list_pairs(code)] == [
+        (['        "Grim %settlement%."'], 'Grim %settlement%.'),
+        (['        "Dire %settlement%."'], 'Dire %settlement%.'),
+    ]
+
+
 def test_concat_in_func():
     code = '''
         ::MSU.Class.EnumSetting("selectMode",
