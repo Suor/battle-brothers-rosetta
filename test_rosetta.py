@@ -624,6 +624,15 @@ def test_check_translatable_capture_pairs_not_unmatched(clear_ref):
     assert unmatched_blocks == []
     assert partial_blocks == []
 
+def test_check_escaped_quote_in_en(clear_ref):
+    code = 'text = "Calls it \\"ridiculous\\"."'
+    ref = dedent('''\
+        {
+            en = "Calls it \\"ridiculous\\"."
+            ru = "Зовёт это «дурацким»."
+        }''')
+    assert _check(code, ref) == ([], [], [])
+
 def test_check_stale_code(clear_ref):
     code = 'text = "Recharges in " + negative(n) + " turn" + plural(n)'
     stale = dedent('''\

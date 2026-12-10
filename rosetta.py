@@ -208,7 +208,7 @@ def check(*paths):
     new_blocks = [b for b in collected if f'{lang} = ""' in b]
 
     used_ens = {ast.literal_eval(f'"{m.group(1)}"') for b in collected if f'{lang} = ""' not in b
-                for m in re.finditer(r'\ben\s*=\s*"([^"]+)"', b, re.MULTILINE)}
+                for m in re.finditer(r'\ben\s*=\s*"((?:[^"\\]|\\.)+)"', b, re.MULTILINE)}
     # A <x:t> capture recursively translates the captured value, so the pairs translating the
     # candidate literals (listed in the block's code-reference comment) are used through the
     # capture, even though those literals are never extracted as standalone strings.
