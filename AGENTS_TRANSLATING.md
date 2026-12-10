@@ -172,6 +172,8 @@ The extractor generates placeholder syntax like `<positive(Greatly)>` or `<this.
 }
 ```
 
+Never glue endings like `ход(а,ов)`, even though data_014 does: use `plural`.
+
 **Never reword the English source string just to make it easier to translate** — the
 English text is the product and stays as the player should read it. Bend the *pattern*
 to fit the source, not the source to fit the pattern. In particular, when the source
