@@ -258,6 +258,7 @@ Report handling:
 - **UNMATCHED**: the entry's `en` was not produced by any extracted string. Remove it as stale. (Pairs whose value is fed to a `<...:t>` capture of another pattern are credited automatically and won't show up here.) A pair for a string glued at runtime, e.g. an MSU setting description with its lock reason, is never extracted: mark it `skip_unmatched = true`, with a comment saying why the string is not in the source.
 - **PARTIAL**: fix the pattern or add extra pairs with the same code-reference comments when one source expression produces multiple runtime strings.
 - **DUPS**: the same `en` appears more than once. Only the first copy is ever used; the rest are dead weight (even if they carry a distinct code-reference comment — that comment is dropped). Remove the duplicates.
+- **STALE CODE**: the block's code-reference comment matches no source code: it is out of date or was written by hand. Put back the exact code the extractor gives for this `en` (`-r` output), never a retelling; otherwise the block is matched by `en` alone and checked against a placeholder, not real values.
 
 Use `-r` only as a merge helper when many entries changed:
 
