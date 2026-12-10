@@ -495,6 +495,30 @@ setup([
 ])
 assertTr("Was stunned 2 times, swallowed 5 times", "Был оглушён 2 раза, проглочен 5 раз")
 
+// Forms: <x:fn> picks a pair's fn, a rule sees only the forms of its own mod,
+// a pair with forms only doesn't translate the string itself
+setup([
+    {en = "Grim", ff = "Мрачная", fn = "Мрачное"}
+    {mode = "pattern", en = "<adj:word> Lair", ru = "<adj:fn> логово"}
+    {mode = "pattern", en = "<adj:word> Cave", ru = "<adj:ff> пещера"}
+    {mode = "pattern", en = "<adj:word> Den", ru = "<adj:fm> берлога"}
+])
+assertEq(["Grim" "Grim Lair" "Grim Cave"].map(@(s) def.translate(s)),
+         ["Grim" "Мрачное логово" "Мрачная пещера"]);
+assertTr("Grim Den", "Grim Den"); // no such form
+assertTr("Dark Lair", "Dark Lair"); // no such pair
+
+def.add(modT, [{mode = "pattern", en = "<adj:word> Hollow", ru = "<adj:fn> дупло"}]);
+assertTr("Grim Hollow", "Grim Hollow");
+def.add(modT, [{en = "Grim", fn = "Хмурое"}]);
+assertEq(["Grim Hollow" "Grim Lair"].map(@(s) def.translate(s)), ["Хмурое дупло" "Мрачное логово"]);
+
+// The language's own key is not a form
+def.maps = {};
+::Rosetta.addLang("fr", {detect = @() false});
+def.add({mod = rosetta.mod, lang = "fr"}, [{en = "Grim", fr = "Sinistre", fn = "x"}]);
+assertEq(def.maps.fr.forms.mod_rosetta, {Grim = {fn = "x"}});
+
 
 // setup({
 //     mode = "pattern"

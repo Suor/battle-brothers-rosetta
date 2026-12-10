@@ -51,8 +51,10 @@ Table.extend(def, {
         if (!(lang in langs))
             throw "Please register your language with ::Rosetta.addLang(" + lang + ", ...) first";
 
-        if (!(lang in maps)) maps[lang] <- {strs = {}, ids = {}, rules = {}};
+        if (!(lang in maps)) maps[lang] <- {strs = {}, ids = {}, rules = {}, forms = {}};
         local strs = maps[lang].strs, ids = maps[lang].ids, rules = maps[lang].rules;
+        local forms = maps[lang].forms;
+        if (!(mod.id in forms)) forms[mod.id] <- {};
         foreach (pair in _pairs) {
             if (!validatePair(lang, pair)) continue;
 
@@ -60,8 +62,12 @@ Table.extend(def, {
             if (mode == "pattern" || "plural" in pair || "split" in pair) {
                 local key = _ruleKey(pair.en);
                 if (!(key in rules)) rules[key] <- [];
-                rules[key].push(makeRule(lang, pair));
+                rules[key].push(makeRule(lang, pair, mod.id));
             } else {
+                // Forms are seen only by the rules of the same mod, so each mod names them as it likes
+                local f = formsOf(lang, pair);
+                if ("en" in pair && f.len() > 0) forms[mod.id][pair.en] <- f;
+                if (!(lang in pair)) continue; // A forms only pair doesn't translate the string itself
                 if ("id" in pair) ids[pair.id] <- pair[lang];
                 if ("en" in pair) strs[pair.en] <- pair[lang];
             }
@@ -146,8 +152,10 @@ Table.extend(def, {
             return true;
         }
         else {
-            if (!(_lang in _pair))
+            if (!(_lang in _pair)) {
+                if (formsOf(_lang, _pair).len() > 0) return true;
                 throw "No " + _lang + " in Rosetta pair: " + Log.pp(_pair);
+            }
             if (_pair[_lang] == "") {
                 local ident = "en" in _pair ? "en = " + _pair.en : "id = " + _pair.id;
                 Warn.log("untranslated pair with " + ident + ", skipping");
@@ -205,8 +213,12 @@ Table.extend(def, {
 
         return Table.mapValues(res, @(k, v) regexp(v));
     })()
-    function makeRule(_lang, _pair) {
+    function formsOf(_lang, _pair) {
+        return Table.filter(_pair, @(k, _) k[0] == 'f' && k != _lang);
+    }
+    function makeRule(_lang, _pair, _modId) {
         local rule = clone _pair;
+        rule.modId <- _modId;
         rule.parts <- parsePattern(_pair.en);
         // Q: maybe still need original string outs for debugging?
         foreach (key, val in _pair) {
@@ -364,6 +376,10 @@ Table.extend(def, {
                         local tt = translate(t);
                         if (tt == t && _isInteresting(t)) return null;
                         t = tt;
+                    } else if (p.flags != null && p.flags[0] == 'f') {
+                        local forms = maps[active].forms[_rule.modId];
+                        if (!(t in forms) || !(p.flags in forms[t])) return null;
+                        t = forms[t][p.flags];
                     }
                     ret += t;
                 }
