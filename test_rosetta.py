@@ -9,7 +9,7 @@ from rosetta import extract, load_ref, run_check, check, OPTS, FAILED_FILES, \
     SEEN, REF_PAIRS, REF_RULES, CODE_RULES, REF_BLOCKS, KNOWN_WORDS, _refresh_code, \
     DUP_CAPTURE_BLOCKS, _dup_captures, BAD_PATTERN_BLOCKS, _bad_pattern_captures, \
     REF_CONDS, REF_ALL_BLOCKS, REF_INFO, OUT_OF_RANGE_BLOCKS, detect_version, version_matches, \
-    extract_with_ref
+    extract_with_ref, CODE_ENS, STALE_CODE_BLOCKS
 
 OPTS['context'] = True
 OPTS['debug'] = True
@@ -624,6 +624,30 @@ def test_check_translatable_capture_pairs_not_unmatched(clear_ref):
     assert unmatched_blocks == []
     assert partial_blocks == []
 
+def test_check_stale_code(clear_ref):
+    code = 'text = "Recharges in " + negative(n) + " turn" + plural(n)'
+    stale = dedent('''\
+        {
+            // text = "Recharges in " + negative(n) + " turns"
+            mode = "pattern"
+            en = "Recharges in <n:int_tag> tur<_:word>"
+            ru = "Через <n>"
+        }''')
+    _check(code, stale)
+    assert STALE_CODE_BLOCKS == [stale]
+
+def test_check_stale_code_not_reported_for_actual_code(clear_ref):
+    code = 'text = "Recharges in " + negative(n) + " turn" + plural(n)'
+    ref = dedent('''\
+        {
+            // text = "Recharges in " + negative(n) + " turn" + plural(n)
+            mode = "pattern"
+            en = "Recharges in <n:int_tag> tur<_:word>"
+            ru = "Через <n>"
+        }''')
+    new_blocks, unmatched_blocks, _ = _check(code, ref)
+    assert (new_blocks, unmatched_blocks, STALE_CODE_BLOCKS) == ([], [], [])
+
 def test_check_new_not_reported_when_keyless_pattern_covers_it(clear_ref):
     """Pattern <name:str>'s <item:str> has no keyword key (None-keyed rule),
     so it can't be found via keyword lookup. Source expressions with different
@@ -966,6 +990,8 @@ def clear_ref():
     REF_ALL_BLOCKS.clear()
     REF_INFO.update(version=None, text='')
     OUT_OF_RANGE_BLOCKS.clear()
+    CODE_ENS.clear()
+    STALE_CODE_BLOCKS.clear()
     OPTS['version'] = None
     FAILED_FILES.clear()
 

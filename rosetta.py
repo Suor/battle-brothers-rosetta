@@ -149,7 +149,7 @@ def run_check(*paths):
     stale = version and ref_version and cmp_version(version, ref_version) > 0
 
     if new_blocks or unmatched_blocks or partial_blocks or DUP_BLOCKS or DUP_CAPTURE_BLOCKS \
-            or BAD_PATTERN_BLOCKS or OUT_OF_RANGE_BLOCKS or stale:
+            or BAD_PATTERN_BLOCKS or OUT_OF_RANGE_BLOCKS or STALE_CODE_BLOCKS or stale:
         print(yellow(f"CHECK: {OPTS['check']}"), file=sys.stderr)
         if stale:
             out(red(f"VERSION: the translation is for {ref_version}, the sources are {version},"
@@ -179,6 +179,10 @@ def run_check(*paths):
             out(red(f"OUT OF RANGE (in the sources of {version}, but their block's condition excludes it):"))
             for b in OUT_OF_RANGE_BLOCKS:
                 out(_format(b))
+        if STALE_CODE_BLOCKS:
+            out(red("STALE CODE (the // comment matches no source code - put back the code the extractor gives):"))
+            for b in STALE_CODE_BLOCKS:
+                out(b)
         if BAD_PATTERN_BLOCKS:
             out(red("BAD PATTERNS (raw extractor hint left in 'en' - rewrite as a <name:type> capture, it never matches at runtime):"))
             for b in BAD_PATTERN_BLOCKS:
@@ -215,6 +219,11 @@ def check(*paths):
                         if _cond_active(REF_CONDS.get(en), version)]
     OUT_OF_RANGE_BLOCKS.extend(REF_ALL_BLOCKS[en] for en in used_ens
                                if en in REF_ALL_BLOCKS and not _cond_active(REF_CONDS[en], version))
+
+    # ref_code() empties a code rule once the extractor meets its code
+    if not FAILED_FILES:
+        STALE_CODE_BLOCKS.extend(CODE_RULES[key] for key, ens in CODE_ENS.items()
+                                 if CODE_RULES[key] and any(_cond_active(REF_CONDS.get(en), version) for en in ens))
 
     new_set = set(new_blocks)
     seen = set()
@@ -267,6 +276,8 @@ REF_CONDS = {}           # en -> version condition of its ::Rosetta.add() block,
 REF_ALL_BLOCKS = {}      # en -> block, skip_unmatched ones included
 REF_INFO = {"version": None, "text": ""}  # mod version the translation is checked against
 OUT_OF_RANGE_BLOCKS = []  # strings found in sources whose block condition excludes their version
+CODE_ENS = defaultdict(list)  # code key -> en of its blocks, to tell stale code comments
+STALE_CODE_BLOCKS = []  # blocks whose code comment matches no source code
 
 _CAPTURE_RE = re.compile(r'<(\w+):\w+>')
 def _dup_captures(en):
@@ -313,6 +324,8 @@ def load_ref(ref_file, silent=False):
                     # Ref by commented out code
                     if code:
                         CODE_RULES[_code_key(code)] += pair
+                        if not silent:
+                            CODE_ENS[_code_key(code)].append(en)
                     # Ref by en
                     if en:
                         # A string glued at runtime is never extracted, so it can't be unmatched
