@@ -109,6 +109,22 @@ setup({
 })
 assertTr("Has a range of 5 tiles", "Дальность 5 клеток");
 
+local replacementRe = def.replacePartRe;
+def.replacePartRe = {capture = function (_str, _pos) {
+    local matches = replacementRe.capture(_str, _pos);
+    // Squirrel can return a stale, empty range for an unmatched flag.
+    if (matches != null && matches.len() == 4 && _pos == 0) matches[3] = {begin = 0, end = 0};
+    return matches;
+}};
+setup({
+    mode = "pattern"
+    en = "<actor:str_tag> has hit <victim:str_tag>'s shield for <damage:int> damage"
+    ru = "<actor> нанёс щиту <victim> <damage> урона"
+});
+def.replacePartRe = replacementRe;
+assertTr("[color=red]Nomad[/color] has hit [color=blue]Khalil[/color]'s shield for 1 damage",
+         "[color=red]Nomad[/color] нанёс щиту [color=blue]Khalil[/color] 1 урона");
+
 setup({
     mode = "pattern"
     en = "Has a range of <open:tag><range:int><close:tag> tiles"

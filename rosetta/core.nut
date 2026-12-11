@@ -196,7 +196,7 @@ Table.extend(def, {
     }
 
     patternRe = regexp(@"([^<]+)|<(\w+):(\w+)>")
-    replacePartRe = regexp(@"([^<]+)|<(\w+)(?::(\w+))?>")
+    replacePartRe = regexp(@"[^<]+|<\w+(?::\w+)?>")
     subRes = (function () {
         local open = @"\[[^\]]+\]", close = @"\[/[^\]]+\]";
         local res = {
@@ -233,8 +233,11 @@ Table.extend(def, {
             @(p) p[0] && p[0] != "" ? p[0] : {name = p[1], sub = p[2]})
     }
     function parseReplacement(_str) {
-        return Re.all(_str, replacePartRe).map(
-            @(p) p[0] && p[0] != "" ? p[0] : {name = p[1], flags = p[2]})
+        return Re.all(_str, replacePartRe).map(function (part) {
+            if (part[0] != '<') return part;
+            local fields = split(part.slice(1, -1), ":");
+            return {name = fields[0], flags = fields.len() == 2 ? fields[1] : null};
+        });
     }
     RuleErr = Log.with({prefix = " in ", filter = @(k, _) k.len() == 2 || k == "mode" || k == "plural"})
     function validateRule(_lang, _rule) {
