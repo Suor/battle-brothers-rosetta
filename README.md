@@ -20,7 +20,7 @@ Currently all the translation is done in squirrel by intercepting strings either
         - [Multi-File](#multi-file)
     - [Extractor](#extractor)
     - [Extractor Usage](#extractor-usage)
-    - [Translating with AI Agents](#translating-with-ai-agents)
+    - [Step by Step Guide](#step-by-step-guide)
     - [More Examples](#more-examples)
 - [For Mod Authors](#for-mod-authors)
 - [Limitations](#limitations)
@@ -254,9 +254,9 @@ Options:
     -h, --help    Show this help
 ```
 
-## Translating with AI Agents
+## Step by Step Guide
 
-For a step-by-step guide covering pattern types, common pitfalls, and wiring up translations see [AGENTS_TRANSLATING.md](AGENTS_TRANSLATING.md). Useful both as a reference and as a prompt for AI agents — point your agent to this file when creating or updating translations.
+For a step-by-step guide covering pattern types, common pitfalls, and wiring up translations see [TRANSLATING.md](TRANSLATING.md). Useful both as a reference and as a prompt for AI agents — point your agent to this file when creating or updating translations.
 
 ## More Examples
 

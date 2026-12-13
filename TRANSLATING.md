@@ -1,4 +1,4 @@
-# Rosetta Translation Guide for Agents
+# Rosetta Translation Guide
 
 Step-by-step guide for creating or updating Rosetta translations for Battle Brothers mods. Read `README.md` in this repo for the general overview, this document covers the practical details and pitfalls.
 
