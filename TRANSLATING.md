@@ -283,7 +283,13 @@ than in the mod-specific file.
 
 ## Terminology & Conventions
 
-**Always check `~/projects/bbm/base/data_014/` for the established Russian wording before translating any term — do not guess.** Literal or guessed translations conflict with the vanilla Russian text players already see. Before writing any `ru = ""` for a stat name, skill name, or UI term, grep `data_014/scripts/config/strings.nut` and `data_014/ui/` for the established term.
+**Always check the established wording before translating any term — do not guess.** Follow:
+
+- the game's translation,
+- the bigger mod, i.e. Reforged, Legends (if you submod),
+- overall theme and style: Battle Brothers game about sellswords, set in middle age Europe, having some fantasy elements like witches, weidegangers and greenskins. Follow the game setting. Prefer fun and concise translations over literal or formal ones. Dark and crude humour is ok.
+
+For Russian the game's translation is the русификатор's `data_014.dat`, unpack it. Before writing any `ru = ""` for a stat name, skill name, or UI term, grep `data_014/scripts/config/strings.nut` and `data_014/ui/` for the established term.
 
 ### Glossary (confirmed EN → RU)
 
@@ -300,9 +306,9 @@ than in the mod-specific file.
 
 Check `data_014` for tense and color markup before translating log strings. Russian log messages may use **present tense** where English uses past ("has destroyed" → уничтожает), and may **color-format nouns** (e.g. `[color=#333333]щит[/color]`).
 
-### Finding source for 3rdparty mods
+### Before translating a mod
 
-- A 3rdparty mod with no source dir in `3rdparty/` may have its zip in `DATA_DIR` (from root `.env`, the game's Steam data dir) — unzip it into `3rdparty/` before counting strings or translating.
+- Prepare the mod's sources: if it's released only as a zip, unpack it.
 - Before labeling a mod "untranslated", search for an existing `rosetta_ru.nut` anywhere inside the mod's own directory tree. Running the extractor counts extractable strings, not translation status.
 
 
