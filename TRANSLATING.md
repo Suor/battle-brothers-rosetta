@@ -172,8 +172,6 @@ The extractor generates placeholder syntax like `<positive(Greatly)>` or `<this.
 }
 ```
 
-Never glue endings like `ход(а,ов)`, even though data_014 does: use `plural`.
-
 **Never reword the English source string just to make it easier to translate** — the
 English text is the product and stays as the player should read it. Bend the *pattern*
 to fit the source, not the source to fit the pattern. In particular, when the source
@@ -289,22 +287,7 @@ than in the mod-specific file.
 - the bigger mod, i.e. Reforged, Legends (if you submod),
 - overall theme and style: Battle Brothers game about sellswords, set in middle age Europe, having some fantasy elements like witches, weidegangers and greenskins. Follow the game setting. Prefer fun and concise translations over literal or formal ones. Dark and crude humour is ok.
 
-For Russian the game's translation is the русификатор's `data_014.dat`, unpack it. Before writing any `ru = ""` for a stat name, skill name, or UI term, grep `data_014/scripts/config/strings.nut` and `data_014/ui/` for the established term.
-
-### Glossary (confirmed EN → RU)
-
-| English          | Russian            | Notes |
-|------------------|--------------------|-------|
-| Fatigue / Max Fatigue | выносливость  | NOT `усталость` |
-| Hitpoints / HP   | ОЗ                 | The abbreviation, as in the game UI — NOT `здоровье`/`здоровья` in stat lines (e.g. `+5 ОЗ`). |
-| Perk             | навык              | |
-| Perk tree        | дерево навыков     | |
-| Background       | предыстория        | A brother's background, as the game's tooltip «Предыстория: Летописец». |
-| Origin           | происхождение      | The company's starting scenario («Выбор происхождения»); also noble/lowborn birth in flavor text. |
-
-### Event / combat log style
-
-Check `data_014` for tense and color markup before translating log strings. Russian log messages may use **present tense** where English uses past ("has destroyed" → уничтожает), and may **color-format nouns** (e.g. `[color=#333333]щит[/color]`).
+Notes for a language — its game translation, glossary and style — are in `TRANSLATING_<LANG>.md`, e.g. [TRANSLATING_RU.md](TRANSLATING_RU.md).
 
 ### Before translating a mod
 
