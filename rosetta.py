@@ -52,7 +52,7 @@ local rosetta = {{
     mod = {{id = "mod_...", version = "..."}}
     author = "..."
     lang = "{lang}"
-    min_rosetta = "0.5.0"
+    min_rosetta = "0.6.0"
 }}
 
 if (!("Rosetta" in getroottable())) return;
