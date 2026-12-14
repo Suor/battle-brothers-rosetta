@@ -20,7 +20,6 @@ Currently all the translation is done in squirrel by intercepting strings either
         - [Multi-File](#multi-file)
     - [Extractor](#extractor)
     - [Step by Step Guide](#step-by-step-guide)
-    - [More Examples](#more-examples)
 - [For Mod Authors](#for-mod-authors)
 - [Limitations](#limitations)
 - [Feedback](#feedback)
@@ -206,7 +205,7 @@ python rosetta.py -lru mod_necro > mod_necro/necro/rosetta_ru.nut
 
 This will provide you with a boilerplate containing all the strings found in the `mod_necro` dir. Then you will need to fill in some metadata and translations, unless the latter are provided for you automatically, see `-t` option. In any case you will need to look those through and identify cases where you need to use patterns to capture substrings and do so.
 
-To **update your translation** use `-r` to reference the existing file — the extractor will output only new and changed strings:
+To **update your translation** use `-r` to reference the existing file:
 
 ```bash
 python rosetta.py -lru -r mod_necro/necro/rosetta_ru.nut mod_necro > new_rosetta_ru.nut
