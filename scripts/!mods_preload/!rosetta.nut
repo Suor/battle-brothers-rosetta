@@ -1,7 +1,7 @@
 local def = ::Rosetta <- {
     ID = "mod_rosetta"
     Name = "Rosetta Translations"
-    Version = "0.5.1"
+    Version = "0.6.0"
     Updates = {
         nexus = "https://www.nexusmods.com/battlebrothers/mods/802"
         github = "https://github.com/Suor/battle-brothers-rosetta"

@@ -1,3 +1,23 @@
+0.6.0
+- may translate a word differently by gender, plural, case, other form
+- allow using different pairs depending on target mod version
+- pairs only loaded for mods that are there
+- translate getKilledString()
+- :line at the very end of a string matches empty
+- updated russian pack
+- updated TRANSLATING instructions, split away russian specific part
+
+Extractor:
+- version-conditioned blocks in -c and -r, -v for the sources' version
+- detect code blocks being stale with a new STALE CODE thing
+- a better rosetta min version preamble
+- handle arrays without commas
+- skip conditions, comparisons, indexes, fields, booleans and conflictWith() arguments
+- walk every dir given to -c
+- don't report signed numbers as leaked words in -c
+- exit 2 from -c when a source fails to extract
+- fix -c crash on an escaped quote in en
+
 0.5.1
 - fixed MSU slider values translated when the slider has no labels of its own
 
