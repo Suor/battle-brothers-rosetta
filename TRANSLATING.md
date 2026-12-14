@@ -266,7 +266,7 @@ This exits with error and reports blocks such as **NEW**, **UNMATCHED**,
 **PARTIAL**, and **DUPS**. Run as a final check before shipping.
 
 
-## Updating or Repairing a Translation File
+## Fixing a Translation File
 
 Start with `-c` and fix the existing file from its report:
 
@@ -275,11 +275,13 @@ rosetta -c <mod_name>/rosetta_ru.nut .
 ```
 
 Report handling:
+
 - **NEW**: copy the reported pair into the translation file and handle it using Steps 2-6 above.
 - **UNMATCHED**: the entry's `en` was not produced by any extracted string. Remove it as stale. (Pairs whose value is fed to a `<...:t>` capture of another pattern are credited automatically and won't show up here.) A pair for a string glued at runtime, e.g. an MSU setting description with its lock reason, is never extracted: mark it `skip_unmatched = true`, with a comment saying why the string is not in the source.
 - **PARTIAL**: fix the pattern or add extra pairs with the same code-reference comments when one source expression produces multiple runtime strings.
 - **DUPS**: the same `en` appears more than once. Only the first copy is ever used; the rest are dead weight (even if they carry a distinct code-reference comment — that comment is dropped). Remove the duplicates.
 - **STALE CODE**: the block's code-reference comment matches no source code: it is out of date or was written by hand. Put back the exact code the extractor gives for this `en` (`-r` output), never a retelling; otherwise the block is matched by `en` alone and checked against a placeholder, not real values.
+- **OUT OF RANGE**: the string is back in the sources, but the version condition of its block excludes their version (see below). Move the pair to the block for all versions, `-r` does it by itself.
 
 Use `-r` only as a merge helper when many entries changed:
 
@@ -288,8 +290,29 @@ rosetta -r <mod_name>/rosetta_ru.nut . > new_rosetta_ru.nut
 # Then diff/merge new_rosetta_ru.nut into the existing file
 ```
 
-For any repair, preserve or restore the generated `// FILE: ...` and source-code
-`// ...` comments from `-c` output; those comments are the update keys.
+
+## Updating to a New Version of the Mod
+
+One translation file may serve several versions of a mod: pairs that only some of them
+need go into a separate `::Rosetta.add()` with a target mod version conditioned. `-r` makes these blocks itself when the sources are newer than `mod.version`:
+
+```bash
+rosetta -r <mod_name>/rosetta_ru.nut -v1.4.0 . > new_rosetta_ru.nut
+```
+
+A translation made for 1.2.1 and updated to 1.3.1, after updating to 1.4.0, probably not all calls:
+
+```squirrel
+::Rosetta.add(rosetta, pairs);                       // all versions
+::Rosetta.add(rosetta, ">=1.4.0", [ ... ]);          // strings new in 1.4.0
+::Rosetta.add(rosetta, "<1.4.0", [ ... ]);           // strings gone in 1.4.0
+::Rosetta.add(rosetta, ">=1.3.1, <1.4.0", [ ... ]);  // new in 1.3.1, gone in 1.4.0
+::Rosetta.add(rosetta, "<1.3.1", [ ... ]);           // strings gone in 1.3.1
+```
+
+`mod.version` becomes 1.4.0, the translations are kept. `-v` defaults to the version in
+`scripts/!mods_preload`. Translate the new block, replace the file with the result
+and check it with `-c`, which checks only the blocks that hold for the sources' version.
 
 
 ## Shared Translation Packs

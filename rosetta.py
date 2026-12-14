@@ -515,8 +515,8 @@ def extract_with_ref(path):
     if version is None or ref_version is None:
         return '\n'.join(pieces) + '\n'
 
-    # A string gone from the sources gets an upper bound, a new one a lower bound:
-    # both are versions where the absence was seen, versions in between keep the pair
+    # A new string is bounded below by the version it was first seen in, a gone one above by the one
+    # it was first missed in: an unseen version in between keeps the old pairs and gets no new ones
     newer = cmp_version(version, ref_version) > 0
     groups, emitted = {None: []}, set()
     for piece in pieces[1:-1]:
@@ -526,10 +526,10 @@ def extract_with_ref(path):
             if en in REF_CONDS:
                 cond = REF_CONDS[en]
                 if not _cond_active(cond, version):
-                    warn(f"BACK IN SOURCES, moved to all versions: {en}")
+                    warn(f"OUT OF RANGE, moved to all versions: {en}")
                     cond = None
             elif newer:
-                cond = f">{ref_version}"
+                cond = f">={version}"
         groups.setdefault(cond, []).append(piece)
     for en, block in REF_ALL_BLOCKS.items():
         if en in emitted:

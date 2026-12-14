@@ -1152,7 +1152,7 @@ def test_ref_new_version_regroups(clear_ref, tmp_path):
             }
         ]
         ::Rosetta.add(rosetta, pairs);
-        ::Rosetta.add(rosetta, ">1.2.0", [
+        ::Rosetta.add(rosetta, ">=1.3.0", [
             // context: b
             {
                 en = "Fresh"
