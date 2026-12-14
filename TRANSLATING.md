@@ -124,6 +124,7 @@ The extractor generates placeholder syntax like `<positive(Greatly)>` or `<this.
 
 - **Without type** `<name>` — insert the captured value as-is
 - **With `:t`** `<name:t>` — insert the captured value after recursively translating it through Rosetta
+- **With a form** `<name:fn>` — insert a form of the captured value given by its pair, see Word forms below
 
 ### Common scenarios
 
@@ -194,6 +195,22 @@ The extractor generates placeholder syntax like `<positive(Greatly)>` or `<this.
     n5 = "Сразил <n> врагов в одном бою"
 }
 ```
+
+**Word forms** — when a captured word must agree with the rest of the translation, give its
+pair extra keys starting with `f`, named as you like, and pick one by `<name:f...>` in `ru`:
+
+```squirrel
+{en = "Grim", ru = "Мрачный", ff = "Мрачная", fn = "Мрачное"}
+{
+    mode = "pattern"
+    en = "<adj:word> Lair"
+    ru = "<adj:fn> логово"
+}
+```
+
+A pattern sees only the forms of its own mod's pairs. If the captured word has no such form,
+the pattern doesn't apply. A pair with forms but no `ru` only gives forms, the word alone
+stays untranslated.
 
 **Never reword the English source string just to make it easier to translate** — the
 English text is the product and stays as the player should read it. Bend the *pattern*

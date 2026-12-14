@@ -229,20 +229,6 @@ Use `./rosetta.py --help` for more info.
 For a step-by-step guide covering pattern types, common pitfalls, and wiring up translations see [TRANSLATING.md](TRANSLATING.md). Useful both as a reference and as a prompt for AI agents - make yours read that!
 
 
-## More Examples
-
-Partial translation inside tags:
-
-```squirrel
-{
-    mode = "pattern"
-    en = "Use <open:tag><ap:int> AP<close:tag> and <fat:str_tag> less fatigue to raise."
-    ru = "Тратит только <open><ap> ОД<close> и на <fat> меньше выносливости для поднятия мертвецов."
-}
-
-```
-
-
 # For Mod Authors
 
 Rosetta is designed the way that translation is put on top, i.e. you won't need to apply any changes to your mod for this to work. There still might be corner cases, where it's easier for you to provide a translation point instead of relying on intercepting strings only via hooks.
