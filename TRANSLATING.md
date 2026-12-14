@@ -2,6 +2,29 @@
 
 Step-by-step guide for creating or updating Rosetta translations for Battle Brothers mods. Read `README.md` in this repo for the general overview, this document covers the practical details and pitfalls.
 
+<!-- MarkdownTOC autolink="true" levels="1,2,3" autoanchor="false" start="here" -->
+
+- [Step 1: Generate the Translation File](#step-1-generate-the-translation-file)
+- [Step 2: Fill in Metadata](#step-2-fill-in-metadata)
+- [Step 3: Translate Literal Pairs](#step-3-translate-literal-pairs)
+    - [Translate by id when the same English means two things](#translate-by-id-when-the-same-english-means-two-things)
+- [Step 4: Write Patterns — the Tricky Part](#step-4-write-patterns-%E2%80%94-the-tricky-part)
+    - [Available capture types \(used in `en` patterns\)](#available-capture-types-used-in-en-patterns)
+    - [How to reference captures in `ru`](#how-to-reference-captures-in-ru)
+    - [Common scenarios](#common-scenarios)
+- [Step 5: Handle Strings That Bypass Rosetta Interception](#step-5-handle-strings-that-bypass-rosetta-interception)
+- [Step 6: Handle Strings NOT Worth Translating](#step-6-handle-strings-not-worth-translating)
+- [Step 7: Wire It Up](#step-7-wire-it-up)
+- [Step 8: Verify the Translation](#step-8-verify-the-translation)
+- [Fixing a Translation File](#fixing-a-translation-file)
+- [Updating to a New Version of the Mod](#updating-to-a-new-version-of-the-mod)
+- [Shared Translation Packs](#shared-translation-packs)
+- [Terminology & Conventions](#terminology--conventions)
+    - [Before translating a mod](#before-translating-a-mod)
+- [Reference Examples](#reference-examples)
+
+<!-- /MarkdownTOC -->
+
 
 ## Step 1: Generate the Translation File
 
