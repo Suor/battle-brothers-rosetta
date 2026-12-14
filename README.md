@@ -19,7 +19,6 @@ Currently all the translation is done in squirrel by intercepting strings either
         - [Single-File](#single-file)
         - [Multi-File](#multi-file)
     - [Extractor](#extractor)
-    - [Extractor Usage](#extractor-usage)
     - [Step by Step Guide](#step-by-step-guide)
     - [More Examples](#more-examples)
 - [For Mod Authors](#for-mod-authors)
@@ -47,7 +46,9 @@ If in trouble setting this up contact the translation author. The mod author mig
 
 # Compatibility
 
-Should be compatible with everything. It's ok to add, update or remove it midgame. Same goes for any rosetta based translations.
+Should be compatible with everything. It's ok to add, update or remove it midgame. Same goes for any rosetta based translations. 
+
+For simplicity and speed, we intercept some things early, so some translated strings might make it to savegame, in that case you'll see some non-english strings after removing a translation mod.
 
 
 # Writing Translations
@@ -55,10 +56,6 @@ Should be compatible with everything. It's ok to add, update or remove it midgam
 A Rosetta-based translation is a squirrel script registering (english, target language) pairs to be replaced during runtime. These could be literal strings, patterns and plural replacements as you can see here:
 
 ```squirrel
-// Skip this file if Rosetta is not installed,
-// useful to make Rosetta an optional dependency when bundling translation into your mod.
-if (!("Rosetta" in getroottable())) return;
-
 // Provide mod and translation info
 local rosetta = {
     mod = {id = "mod_necro", version = "0.4.0"} // the translated mod info
@@ -101,6 +98,8 @@ Then put this file to scripts or include it. See also a [full example](https://g
 
 Since this is just a squirrel code you can split it into several files if you like to. It can also be shipped as a separate mod, be bundled with a mod itself or translations for several mods be bundled together.
 
+Note that in practice you might never write the translation file by hand, but create it with an extractor, see below.
+
 
 ## Translation Mod
 
@@ -123,14 +122,14 @@ local def = {
     ID = "mod_hunter_es"
     Name = "Hunter Spanish Translation"
     // Can use any, but matching translated mod version + "-<some-number>" will be more clear.
-    // Here we mean that we are translating mod_hunter 1.2.3 and this is out first attempt on it.
+    // Here we mean that we are translating mod_hunter 1.2.3 and this is our first attempt on it.
     // Second edition will be 1.2.3-2 and so on. If mod_hunter updates to 1.3.0 we'll switch to
     // 1.3.0-1 and continue from there.
     Version = "1.2.3-1"
 }
 
 local mod = ::Hooks.register(def.ID, def.Version, def.Name);
-mod.require("mod_rosetta >= 0.1.1"); // Set the Rosetta version you were using
+mod.require("mod_rosetta >= 0.6.0"); // Set the Rosetta version you were using
 
 // Here we just put the rest of the translation file.
 local rosetta = {
@@ -138,9 +137,7 @@ local rosetta = {
     author = "hackflow"                          // the translation author
     lang = "es"                                  // target language
 }
-local pairs = [
-    ...
-]
+local pairs = [...]
 ::Rosetta.add(rosetta, pairs);
 ```
 
@@ -179,6 +176,7 @@ local def = ::HunterES <- {
         mod = {id = "mod_hunter", version = "1.2.3"} // the translated mod info
         author = "hackflow"                          // the translation author
         lang = "es"                                  // target language
+        min_rosetta = "0.6.0"
     }
 }
 
@@ -223,40 +221,13 @@ To verify completeness (no missing, stale or only partially covered entries) use
 python rosetta.py -c mod_necro/necro/rosetta_ru.nut mod_necro
 ```
 
-## Extractor Usage
+Use `./rosetta.py --help` for more info.
 
-This is a python script, which requires Python 3.12 and for automatic translations to work also requires python requests library.
-
-```
-Usage:
-    python rosetta.py <mod-file> > <to-file> [options]
-    python rosetta.py <mod-dir> > <to-file> [options]
-    python rosetta.py -c<file> <mod-file-or-dir>... [options]
-
-Extracts strings and prepares a rosetta style translation file.
-
-Arguments:
-    <mod-file>  The path to a mod file
-    <mod-dir>   Process all *.nut files in a dir
-    <to-file>   Rosetta file to write, via shell redirection
-
-Options:
-    -l<lang>      Target language to translate to, defaults to ru
-    -t<engine>    Use automatic translation. Available options are:
-                      yt (Yandex Translate), claude35 (Anthropic Claude-3.5-sonnet)
-    -r<file>      Use this as reference translation
-    -c<file>      Check mode: report new, unmatched and partial entries, exit 1 if any,
-                  2 if a source failed to extract
-    -f            Overwrite existing files
-    -q            Less output
-    -x            Stop on error
-    --context     Include context comments into generated code
-    -h, --help    Show this help
-```
 
 ## Step by Step Guide
 
-For a step-by-step guide covering pattern types, common pitfalls, and wiring up translations see [TRANSLATING.md](TRANSLATING.md). Useful both as a reference and as a prompt for AI agents — point your agent to this file when creating or updating translations.
+For a step-by-step guide covering pattern types, common pitfalls, and wiring up translations see [TRANSLATING.md](TRANSLATING.md). Useful both as a reference and as a prompt for AI agents - make yours read that!
+
 
 ## More Examples
 
