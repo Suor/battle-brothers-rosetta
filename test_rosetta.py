@@ -717,6 +717,17 @@ def test_check_partial_ignores_signed_numbers_in_bbcode_fragments(clear_ref):
         }''')
     assert _check(code, ref) == ([], [], [])
 
+def test_check_partial_ignores_bracket_around_capture(clear_ref):
+    """A "[+" cut off by a concat has no word in it to translate."""
+    code = 'text = "Storage up by " + flat + " per cart [+" + num + "]"'
+    ref = dedent('''\
+        {
+            mode = "pattern"
+            en = "Storage up by <flat:int> per cart [+<num:int>]"
+            ru = "Запас больше на <flat> за телегу [+<num>]"
+        }''')
+    assert _check(code, ref) == ([], [], [])
+
 def test_check_partial_skips_new_blocks(clear_ref):
     """When source string changes (NEW) and old ref is UNMATCHED, the NEW block
     must not also appear in PARTIAL — it's already covered by the NEW report."""
