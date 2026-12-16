@@ -368,7 +368,7 @@ Notes for a language — its game translation, glossary and style — are in `TR
 
 ### Before translating a mod
 
-- Prepare the mod's sources: if it's released only as a zip, unpack it.
+- The extractor reads a mod zip as is; unpack it only to read the code around a string.
 - Before labeling a mod "untranslated", search for an existing `rosetta_ru.nut` anywhere inside the mod's own directory tree. Running the extractor counts extractable strings, not translation status.
 
 
