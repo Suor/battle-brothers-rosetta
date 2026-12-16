@@ -316,7 +316,11 @@ Table.extend(def, {
 
         return _str;
     }
+    failsSeen = {}
     function translate(_str, _id = null, _skip_rule = null) {
+        return _translate(_str, _id, _skip_rule, null);
+    }
+    function _translate(_str, _id, _skip_rule, _memo) {
         if (active == null) return _str;
         if (type(_str) != "string") return _str;
 
@@ -338,6 +342,7 @@ Table.extend(def, {
             stats.rule_uses++;
         }
         // Look for pattern
+        if (_memo == null) _memo = {};
         // TODO: think of rules priority, now it's mixed whichever gets the first key,
         //       then added order
         foreach (key in _iterKeys(_str)) {
@@ -352,9 +357,12 @@ Table.extend(def, {
                 Debug.log("matches", matches);
                 if (!matches) continue;
 
-                local ret = useRule(rule, _str, matches);
+                local ret = useRule(rule, _str, matches, _memo);
                 if (ret == null) {
-                    Log.log("partial fail for " + _str, rule);
+                    if (Log.enabled && !(_str in failsSeen)) {
+                        failsSeen[_str] <- true;
+                        Log.log("partial fail for " + _str, rule);
+                    }
                     continue;
                 }
                 return tap(_str, _id, ret, true)
@@ -362,9 +370,9 @@ Table.extend(def, {
         }
         return tap(_str, _id, null, true);
     }
-    function useRule(_rule, _str, _matches) {
+    function useRule(_rule, _str, _matches, _memo) {
         if ("split" in _rule) {
-            return useSplit(_rule, _rule.split, _str);
+            return useSplit(_rule, _rule.split, _str, _memo);
         } else if ("use" in _rule) {
             return _rule.use(_str, _matches);
         } else {
@@ -376,7 +384,9 @@ Table.extend(def, {
                 } else {
                     local t = _matches[p.name];
                     if (p.flags == "t") {
-                        local tt = translate(t);
+                        // Rules retried on the same tail would redo its translation exponentially
+                        if (!(t in _memo)) _memo[t] <- _translate(t, null, null, _memo);
+                        local tt = _memo[t];
                         if (tt == t && _isInteresting(t)) return null;
                         t = tt;
                     } else if (p.flags != null && p.flags[0] == 'f') {
@@ -390,9 +400,9 @@ Table.extend(def, {
             return ret;
         }
     }
-    function useSplit(_rule, _sep, _str) {
+    function useSplit(_rule, _sep, _str, _memo = null) {
         local self = this;
-        return Str.join(_sep, Str.split(_sep, _str).map(@(p) self.translate(p, null, _rule)));
+        return Str.join(_sep, Str.split(_sep, _str).map(@(p) self._translate(p, null, _rule, _memo)));
     }
     // Using single Re.replace() would be far less verbose, unforturnately Squirrel's regex engine
     // doesn't backtrack across :str + an anchor. Regex simply does not match.

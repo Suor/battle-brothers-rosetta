@@ -535,6 +535,27 @@ def.maps = {};
 def.add({mod = rosetta.mod, lang = "fr"}, [{en = "Grim", fr = "Sinistre", fn = "x"}]);
 assertEq(def.maps.fr.forms.mod_rosetta, {Grim = {fn = "x"}});
 
+// Rules failing on the same tail don't retranslate it, so the work grows linearly with "'s"
+local pairs = [{en = "Gilder", ru = "Гильдера"}, {en = "eye", ru = "глаз"}];
+foreach (n in ["name" "creature" "knight" "leader" "priest" "bro"])
+    pairs.push({mode = "pattern", en = "<" + n + ":str>'s <item:str>", ru = "<item:t> <" + n + ":t>"});
+setup(pairs);
+local matchParts = def.matchParts, calls = 0;
+def.matchParts = function (...) {
+    if (++calls > 1000) throw "matchParts called too many times";
+    local args = [this];
+    args.extend(vargv);
+    return matchParts.acall(args);
+}
+local many = "", ok = [];
+for (local i = 0; i < 10; i++) {
+    many += "Start the Gilder's eye, are we not ";
+    ok.push("Gilder's");
+}
+local res = [def.translate(many), def.translate(Str.join(" ", ok) + " eye")];
+def.matchParts = matchParts;
+assertEq(res, [many, "глаз" + Str.join("", ok.map(@(_) " Гильдера"))]);
+
 
 // setup({
 //     mode = "pattern"
