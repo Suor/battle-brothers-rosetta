@@ -1311,6 +1311,7 @@ class TokenStream:
 res = {
     "comment": r'(?s:/\*.*?\*/)|//.*|#.*',
     "str": r'"(?:\\.|[^"\\])*"',
+    "verb": r'@"(?:[^"]|"")*"',
     "num": r'\d[\d.]*',
     "keyword": r'\b(?:if|else|for|foreach|return|function|switch|case|local|const)\b',
     "op ": r'\bin\b',
@@ -1326,7 +1327,10 @@ def iter_tokens(code):
     for m in TOKENS_RE.finditer(code):
         i += code[last_pos:m.start()].count('\n')
         last_pos = m.start()
-        yield first(Token(i, n.strip(), s) for n, s in zip(names, m.groups()) if s is not None)
+        tok = first(Token(i, n.strip(), s) for n, s in zip(names, m.groups()) if s is not None)
+        if tok.op == 'verb':
+            tok = Token(i, 'str', nutstr(tok.val[2:-1].replace('""', '"')))
+        yield tok
 
 
 INTERNAL_RES = {

@@ -67,6 +67,21 @@ def test_str_in_array():
     ]
 
 
+def test_verbatim():
+    code = '''
+::A <- @"Say ""hi"" to
+C:\\ and http://x";
+::B <- @"Second
+string";
+local s = @"Hello, " + name;'''
+    assert list_pairs(code) == [
+        {'_context': '::A', 'en': 'Say "hi" to\nC:\\ and http://x', 'ru': ''},
+        {'_context': '::B', 'en': 'Second\nstring', 'ru': ''},
+        {'_code': ['local s = @"Hello, " + name;'], '_context': 's',
+         'en': 'Hello, <name>', 'mode': 'pattern', 'ru': ''},
+    ]
+
+
 def test_str_in_array_no_commas():
     code = '''
     this.m.Rumors = [
