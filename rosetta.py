@@ -1339,7 +1339,7 @@ INTERNAL_RES = {
     "file": r'^\w+/|\.[a-z0-9]{2,3}$',
     "url": r'^https?://',
     "num": r'^[0-9.]+$',
-    "no_letters": r'^[^a-zA-Z]+$',
+    "no_letters": r'^[\W\d_]+$',
     "css_size": r'^[0-9.]+(rem|px|em|vh|vw)$',
     "hex": r'^#[a-fA-F0-9]+$',
     "snake": r'^[_a-zA-Z]*_\w*$',

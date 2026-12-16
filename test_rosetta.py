@@ -1097,6 +1097,10 @@ def test_no_letters_and_css_sizes_are_not_text():
     code = 'local labels = ["off", "1%", "-5", "8rem", "1.5px", "10 rem"]'
     assert [p['en'] for p in list_pairs(code)] == ["off", "10 rem"]
 
+def test_non_latin_letters_are_text():
+    code = 'local labels = ["Лютоволки", "1%", "火"]'
+    assert [p['en'] for p in list_pairs(code)] == ["Лютоволки", "火"]
+
 
 # Version conditions
 
