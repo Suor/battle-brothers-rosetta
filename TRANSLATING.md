@@ -212,6 +212,20 @@ A pattern sees only the forms of its own mod's pairs. If the captured word has n
 the pattern doesn't apply. A pair with forms but no `ru` only gives forms, the word alone
 stays untranslated.
 
+**Anchor a pattern on a real word** — Rosetta looks a pattern up by a word outside its
+captures. One without such a word is tried on every untranslated string and floods the log
+with "partial fail"; stop words, markup and bits glued to a capture, like `'s` in
+`<name:str>'s <item:str>`, don't count. When the words come from a list, write a pattern
+per list item, as for the Lair above:
+
+```squirrel
+{
+    mode = "pattern"
+    en = "<name:str>'s Pelt Mantle"
+    ru = "Накидка из шкур <name:t>"
+}
+```
+
 **Never reword the English source string just to make it easier to translate** — the
 English text is the product and stays as the player should read it. Bend the *pattern*
 to fit the source, not the source to fit the pattern. In particular, when the source
