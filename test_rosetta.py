@@ -1072,6 +1072,17 @@ def test_check_several_dirs(clear_ref):
         new_blocks, _, _ = check(d / "scripts", d / "hooks")
     assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one", "Fresh two"]
 
+def test_check_zip(clear_ref, tmp_path):
+    import zipfile
+    with zipfile.ZipFile(tmp_path / "mod_x.zip", "w") as z:
+        z.writestr("scripts/b.nut", 'local y = "Fresh two";')
+        z.writestr("scripts/a.nut", 'local x = "Fresh one";')
+        z.writestr("scripts/rosetta_ru.nut", 'local z = "Not a source";')
+    load_ref(io.StringIO('local pairs = []'))
+    SEEN.clear()
+    new_blocks, _, _ = check(tmp_path / "mod_x.zip")
+    assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one", "Fresh two"]
+
 def test_check_fails_on_unparsed_files(clear_ref, monkeypatch):
     monkeypatch.setitem(OPTS, 'failfast', False)
     import tempfile

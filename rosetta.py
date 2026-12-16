@@ -9,7 +9,7 @@ Extracts strings and prepares a rosetta style translation file.
 
 Arguments:
     <mod-file>  The path to a mod file
-    <mod-dir>   Process all *.nut files in a dir
+    <mod-dir>   Process all *.nut files in a dir or a zip
     <to-file>   Rosetta file to write, via shell redirection
 
 Options:
@@ -39,10 +39,11 @@ Options:
 #       - legends/**/trait_defs.nut Const = ....
 from collections import defaultdict, namedtuple
 from itertools import count, groupby
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import ast
 import os
 import sys
+import zipfile
 import re
 from pprint import pprint, pformat
 
@@ -122,7 +123,7 @@ def main():
         print(extract_with_ref(args[0]), end='')
         return
 
-    extract_path(args[0])
+    extract_files(nut_files(args))
 
 
 def exit(message):
@@ -199,11 +200,7 @@ def check(*paths):
     lang = OPTS["lang"]
     version = _sources_version(paths)
     collected = []
-    if len(paths) == 1:
-        extract_path(paths[0], out=collected.append)
-    else:
-        extract_files([f for p in map(Path, paths) for f in (sorted(p.glob("**/*.nut")) if p.is_dir() else [p])],
-                      out=collected.append)
+    extract_files(nut_files(paths), out=collected.append)
 
     new_blocks = [b for b in collected if f'{lang} = ""' in b]
 
@@ -399,8 +396,8 @@ _REGISTER_VERSION_RE = re.compile(r'mods_registerMod\(\s*"[^"]*"\s*,\s*(\d[\d.]*
 _VERSION_RE = re.compile(r'\bVersion\s*(?:=|<-)\s*(?:"(\d[^"]*)"|(\d[\d.]*))')
 
 def detect_version(paths):
-    for path in map(Path, paths):
-        files = sorted(path.glob("scripts/!mods_preload/*.nut")) if path.is_dir() else [path]
+    for path in map(mod_path, paths):
+        files = sorted(path.glob("scripts/!mods_preload/*.nut"), key=str) if path.is_dir() else [path]
         for f in files:
             code = f.read_text(encoding='utf8', errors='replace')
             if m := _REGISTER_VERSION_RE.search(code) or _VERSION_RE.search(code):
@@ -497,20 +494,26 @@ FAILED_FILES = []  # sources that failed to extract, a check over them is incomp
 FILES_SKIP_RE = re.compile(
     r'(\b|_)(rosetta(\w+)?|mocks|test|hack_msu)(\b|[_.-])|(?:^|[/\\])(!!redirect|~~finalize)')
 
-def extract_path(path, out=print):
+def mod_path(path):
     path = Path(path)
-    if path.is_dir():
-        extract_dir(path, out)
-    elif path.is_file():
-        out(NUT_HEADER.format(**OPTS))
-        extract_file(path, out)
-        out(NUT_FOOTER)
-    else:
+    if not path.exists():
         exit("File not found: " + str(path))
+    return zipfile.Path(path) if path.suffix == '.zip' else path
+
+def nut_files(paths):
+    """(file, its path within what was given): FILES_SKIP_RE looks at that, not at dirs above it"""
+    files = []
+    for path in map(mod_path, paths):
+        if path.is_dir():
+            found = sorted(path.glob("**/*.nut"), key=lambda f: PurePosixPath(str(f)))
+            files += [(f, str(f)[len(str(path)):]) for f in found]
+        else:
+            files.append((path, path.name))
+    return files
 
 def extract_with_ref(path):
     pieces = []
-    extract_path(path, out=pieces.append)
+    extract_files(nut_files([path]), out=pieces.append)
     version, ref_version = _sources_version([path]), REF_INFO["version"]
     if version is None or ref_version is None:
         return '\n'.join(pieces) + '\n'
@@ -561,15 +564,12 @@ def _ref_header(version):
     return re.sub(r'(\bmod\s*=\s*\{[^}]*\bversion\s*=\s*)("?)[\d.]+"?',
                   lambda m: m.group(1) + m.group(2) + version + m.group(2), header, count=1)
 
-def extract_dir(path, out=print):
-    extract_files(sorted(path.glob("**/*.nut")), out)
-
 def extract_files(files, out=print):
     count, skipped, failed = 0, 0, 0
     out(NUT_HEADER.format(**OPTS))
 
-    for subfile in files:
-        if FILES_SKIP_RE.search(str(subfile)):
+    for subfile, inner in files:
+        if FILES_SKIP_RE.search(inner):
             if not OPTS["quiet"]:
                 print(yellow("SKIPPING: %s" % subfile), file=sys.stderr)
             skipped += 1
@@ -596,8 +596,7 @@ def extract_files(files, out=print):
           file=sys.stderr)
 
 def extract_file(filename, out):
-    with open(filename, encoding='utf8') as fd:
-        code = fd.read()
+    code = filename.read_text(encoding='utf8')
 
     pairs = list(extract(code, filename=filename))
 
