@@ -140,6 +140,18 @@ The extractor generates placeholder syntax like `<positive(Greatly)>` or `<this.
 }
 ```
 
+**Text inside a hint** — adjacent calls merge into one hint, string arguments included; pull the text out:
+
+```squirrel
+// Code: "Burn for " + colorPositive(n) + parseString(" [turn(s)|Concept.Turn] on a hit")
+// Hint: Burn for <colorPositive(n) + parseString( [turn(s)|Concept.Turn] on a hit)>
+{
+    mode = "pattern"
+    en = "Burn for <n:int_tag> <o:tag>turn(s)<c:tag> on a hit"
+    ru = "При попадании поджигает на <n> <o>ход(а)<c>"
+}
+```
+
 **Colorized value that does NOT need translation** (numbers, percentages) — use `_tag` compound types:
 
 ```squirrel
