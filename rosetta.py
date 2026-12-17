@@ -596,7 +596,10 @@ def extract_files(files, out=print):
           file=sys.stderr)
 
 def extract_file(filename, out):
-    code = filename.read_text(encoding='utf8')
+    code = filename.read_text(encoding='utf8', errors='replace')
+    for lineno, line in enumerate(code.splitlines(), 1):
+        if '�' in line:
+            warn("NOT UTF-8: %s:%d, the game shows no text there" % (filename, lineno))
 
     pairs = list(extract(code, filename=filename))
 

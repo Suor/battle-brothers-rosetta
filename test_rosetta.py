@@ -1083,12 +1083,21 @@ def test_check_zip(clear_ref, tmp_path):
     new_blocks, _, _ = check(tmp_path / "mod_x.zip")
     assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one", "Fresh two"]
 
+def test_check_not_utf8(clear_ref, tmp_path, capsys):
+    (tmp_path / "a.nut").write_bytes(b'local x = "Fresh one";\nlocal y = "Bad \x97 two";\n')
+    load_ref(io.StringIO('local pairs = []'))
+    SEEN.clear()
+    new_blocks, _, _ = check(tmp_path)
+    assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one", "Bad � two"]
+    assert re.findall(r'NOT UTF-8: [^\x1b]*', capsys.readouterr().err) == [
+        f"NOT UTF-8: {tmp_path}/a.nut:2, the game shows no text there"]
+
 def test_check_fails_on_unparsed_files(clear_ref, monkeypatch):
     monkeypatch.setitem(OPTS, 'failfast', False)
     import tempfile
     from pathlib import Path
     with tempfile.TemporaryDirectory() as tmpdir:
-        (Path(tmpdir) / "bad.nut").write_bytes(b'local x = "\xff";')
+        (Path(tmpdir) / "bad.nut").write_bytes(b'local x = "raw\nnewline";')
         load_ref(io.StringIO('local pairs = []'))
         with pytest.raises(SystemExit) as e:
             run_check(tmpdir)
