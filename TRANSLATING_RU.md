@@ -46,7 +46,8 @@ NOT: wavering ≠ «колебание», breaking ≠ «паника», confide
 
 ## Beasts
 
-The game's names where it has them, Legends' from its Russian translation (`3rdparty/legends_ru/`, its `README.md`).
+The game's names where it has them, Legends' from its Russian translation
+(`3rdparty/legends_ru/`, its `README.md`).
 
 | English                       | Russian                                   |
 |-------------------------------|-------------------------------------------|

@@ -735,17 +735,17 @@ def test_check_partial_ignores_bracket_around_capture(clear_ref):
 def test_check_partial_ignores_template_braces_glued_to_words(clear_ref):
     """A format() literal put inside "{...}" is covered by the pairs of the texts it makes."""
     code = dedent('''\
-        this.Text = "{" + format("The remaining %s over the gold.", pluralize(n, "poacher", "poachers")) + "}";''')
+        this.Text = "{" + format("The %s gold.", pl(n, "poacher", "poachers")) + "}";''')
     ref = dedent('''\
         {
-            // this.Text = "{" + format("The remaining %s over the gold.", pluralize(n, "poacher", "poachers")) + "}";
-            en = "{The remaining poacher over the gold.}"
-            ru = "{Уцелевший браконьер отдаёт золото.}"
+            // this.Text = "{" + format("The %s gold.", pl(n, "poacher", "poachers")) + "}";
+            en = "{The poacher gold.}"
+            ru = "{Золото браконьера.}"
         }
         {
-            // this.Text = "{" + format("The remaining %s over the gold.", pluralize(n, "poacher", "poachers")) + "}";
-            en = "{The remaining poachers over the gold.}"
-            ru = "{Уцелевшие браконьеры отдают золото.}"
+            // this.Text = "{" + format("The %s gold.", pl(n, "poacher", "poachers")) + "}";
+            en = "{The poachers gold.}"
+            ru = "{Золото браконьеров.}"
         }''')
     assert _check(code, ref) == ([], [], [])
 
