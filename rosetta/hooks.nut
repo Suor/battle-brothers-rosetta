@@ -194,6 +194,23 @@ mod.queue(">mod_msu", function () {
         q.getDescription = makeGetter("Description");
     })
 
+    // Follower cards go straight to js; Effects and Requirements are the follower's own, so copies.
+    // hookTree to wrap mods that replace these, as Pandora's Hobby does
+    local rosterHook = @(__original) function () {
+        local ret = __original();
+        foreach (f in ret.Roster) {
+            f.Name = _(f.Name);
+            f.Description = _(f.Description);
+            f.Effects = f.Effects.map(_);
+            f.Requirements = f.Requirements.map(@(r) Table.extend(clone r, {Text = _(r.Text)}));
+        }
+        return ret;
+    }
+    mod.hookTree("scripts/ui/screens/world/modules/world_campfire_screen/campfire_hire_dialog_module", function (q) {
+        q.queryHireInformation = rosterHook;
+        if (q.contains("PH_queryUpgradeInformation")) q.PH_queryUpgradeInformation = rosterHook;
+    })
+
     // We hook this to translate before %vars% are substituted, which makes it:
     //   - easier for translators: translate bare strings with vars instead of using patterns
     //   - more performant
