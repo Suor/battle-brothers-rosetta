@@ -149,8 +149,8 @@ def run_check(*paths):
     version, ref_version = _sources_version(paths), REF_INFO["version"]
     stale = version and ref_version and cmp_version(version, ref_version) > 0
 
-    if new_blocks or unmatched_blocks or partial_blocks or DUP_BLOCKS or DUP_CAPTURE_BLOCKS \
-            or BAD_PATTERN_BLOCKS or OUT_OF_RANGE_BLOCKS or STALE_CODE_BLOCKS or NO_GLYPH_BLOCKS or stale:
+    if new_blocks or unmatched_blocks or partial_blocks or DUP_BLOCKS or BROKEN \
+            or OUT_OF_RANGE_BLOCKS or STALE_CODE_BLOCKS or stale:
         print(yellow(f"CHECK: {OPTS['check']}"), file=sys.stderr)
         if stale:
             out(red(f"VERSION: the translation is for {ref_version}, the sources are {version},"
@@ -172,10 +172,6 @@ def run_check(*paths):
             out(red("DUPS:"))
             for b in DUP_BLOCKS:
                 out(_format(b))
-        if DUP_CAPTURE_BLOCKS:
-            out(red("DUP CAPTURES (a name is reused in 'en' - captures collapse to the last match, give each a unique name):"))
-            for b in DUP_CAPTURE_BLOCKS:
-                out(_format(b))
         if OUT_OF_RANGE_BLOCKS:
             out(red(f"OUT OF RANGE (in the sources of {version}, but their block's condition excludes it):"))
             for b in OUT_OF_RANGE_BLOCKS:
@@ -184,13 +180,9 @@ def run_check(*paths):
             out(red("STALE CODE (the // comment matches no source code - put back the code the extractor gives):"))
             for b in STALE_CODE_BLOCKS:
                 out(b)
-        if NO_GLYPH_BLOCKS:
-            out(red("NO GLYPH (the game's font has no №, it shows as a box):"))
-            for b in NO_GLYPH_BLOCKS:
-                out(_format(b))
-        if BAD_PATTERN_BLOCKS:
-            out(red("BAD PATTERNS (raw extractor hint left in 'en' - rewrite as a <name:type> capture, it never matches at runtime):"))
-            for b in BAD_PATTERN_BLOCKS:
+        for reason, blocks in BROKEN.items():
+            out(red(f"BROKEN ({reason}):"))
+            for b in blocks:
                 out(_format(b))
         sys.exit(1)
     elif FAILED_FILES:
@@ -271,16 +263,19 @@ REF_RULES = defaultdict(list)
 CODE_RULES = defaultdict(str)
 REF_BLOCKS = {}   # en -> block, for all non-silent ref entries; used to report unmatched
 DUP_BLOCKS = []
-DUP_CAPTURE_BLOCKS = []  # en patterns reusing a capture name - they collapse to the last match
-BAD_PATTERN_BLOCKS = []  # en patterns left as raw extractor hints, e.g. <item.getName()>
+# Pairs that never work or look wrong in the game: reason -> blocks
+BROKEN = defaultdict(list)
+_RULE_RE = re.compile(r'^\s*(?:mode\s*=\s*"pattern"|(?:plural|split)\b)', re.MULTILINE)
 REF_CONDS = {}           # en -> version condition of its ::Rosetta.add() block, None for all versions
 REF_ALL_BLOCKS = {}      # en -> block, skip_unmatched ones included
 REF_INFO = {"version": None, "text": ""}  # mod version the translation is checked against
 OUT_OF_RANGE_BLOCKS = []  # strings found in sources whose block condition excludes their version
 CODE_ENS = defaultdict(list)  # code key -> en of its blocks, to tell stale code comments
 STALE_CODE_BLOCKS = []  # blocks whose code comment matches no source code
-NO_GLYPH_BLOCKS = []  # translations using a char the game's font has no glyph for
-_NO_GLYPH_RE = re.compile(r'^\s*\w\w\s*=\s*"[^"\n]*№', re.MULTILINE)
+# Chars all the game's Russian fonts have (data_014/gfx/fonts, fc-query), the rest show as a box
+_RU_GLYPHS = re.compile('[^\n\x20-\x7e\xa0-\xac\xae-\xb4\xb6-\xbe\u02c6\u02dc\u0401\u0410-\u044f\u0451'
+                        '\u2013\u2014\u2018-\u201a\u201c-\u201e\u2022\u2026\u2039\u203a\u2122]')
+_TRANSLATION_RE = re.compile(r'^\s*(?!en\b)\w\w\s*=\s*"((?:[^"\\]|\\.)*)"', re.MULTILINE)
 
 _CAPTURE_RE = re.compile(r'<(\w+):\w+>')
 def _dup_captures(en):
@@ -324,8 +319,9 @@ def load_ref(ref_file, silent=False):
                     if en in REF_BLOCKS:
                         DUP_BLOCKS.append(block)
                         continue
-                    if not silent and _NO_GLYPH_RE.search(block):
-                        NO_GLYPH_BLOCKS.append(block)
+                    if not silent and OPTS["lang"] == "ru":
+                        for ch in dict.fromkeys(_RU_GLYPHS.findall("".join(_TRANSLATION_RE.findall(block)))):
+                            BROKEN[f"{ch!r} has no glyph in the game's font, it shows as a box"].append(block)
                     pair = '' if silent else block
                     if en and not silent:
                         REF_ALL_BLOCKS[en] = block
@@ -342,9 +338,12 @@ def load_ref(ref_file, silent=False):
                             REF_BLOCKS[en] = block
                         if "<" in en:
                             if not silent and _dup_captures(en):
-                                DUP_CAPTURE_BLOCKS.append(block)
+                                BROKEN["a capture name is reused, the game throws on it"].append(block)
                             if not silent and _bad_pattern_captures(en):
-                                BAD_PATTERN_BLOCKS.append(block)
+                                BROKEN["a raw hint, not a <name:type> capture, never matches"].append(block)
+                            # The runtime makes a rule only of these, the rest is a plain string
+                            if not silent and _CAPTURE_RE.search(en) and not _RULE_RE.search(block):
+                                BROKEN['a capture without mode = "pattern", never matches'].append(block)
                             key = _rule_key(en)
                             REF_RULES[key].append([_pattern2re(en), en, pair])
                         else:

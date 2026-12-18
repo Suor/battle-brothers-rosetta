@@ -7,9 +7,9 @@ import sys
 import pytest
 from rosetta import extract, load_ref, run_check, check, OPTS, FAILED_FILES, \
     SEEN, REF_PAIRS, REF_RULES, CODE_RULES, REF_BLOCKS, KNOWN_WORDS, _refresh_code, \
-    DUP_CAPTURE_BLOCKS, _dup_captures, BAD_PATTERN_BLOCKS, _bad_pattern_captures, \
+    BROKEN, _dup_captures, _bad_pattern_captures, \
     REF_CONDS, REF_ALL_BLOCKS, REF_INFO, OUT_OF_RANGE_BLOCKS, detect_version, version_matches, \
-    extract_with_ref, CODE_ENS, STALE_CODE_BLOCKS, NO_GLYPH_BLOCKS
+    extract_with_ref, CODE_ENS, STALE_CODE_BLOCKS
 
 OPTS['context'] = True
 OPTS['debug'] = True
@@ -528,7 +528,7 @@ def test_load_ref_flags_duplicate_captures(clear_ref):
             }
         ]
     ''')))
-    assert len(DUP_CAPTURE_BLOCKS) == 1
+    assert len(BROKEN) == 1
 
 def test_load_ref_unique_captures_not_flagged(clear_ref):
     load_ref(io.StringIO(dedent('''\
@@ -540,7 +540,7 @@ def test_load_ref_unique_captures_not_flagged(clear_ref):
             }
         ]
     ''')))
-    assert DUP_CAPTURE_BLOCKS == []
+    assert BROKEN == {}
 
 
 def test_bad_pattern_captures():
@@ -563,7 +563,7 @@ def test_load_ref_flags_raw_hint_pattern(clear_ref):
             }
         ]
     ''')))
-    assert len(BAD_PATTERN_BLOCKS) == 1
+    assert len(BROKEN) == 1
 
 
 def test_load_ref_flags_char_missing_from_font(clear_ref):
@@ -574,7 +574,81 @@ def test_load_ref_flags_char_missing_from_font(clear_ref):
             ru = "Заметка исследователя №42"
         }''')
     load_ref(io.StringIO("local pairs = [\n" + block + "\n]\n"))
-    assert NO_GLYPH_BLOCKS == ["\n" + block]
+    assert list(BROKEN.values()) == [["\n" + block]]
+
+
+def test_load_ref_flags_any_char_missing_from_ru_font(clear_ref):
+    """The Russian font has no accented Latin, no minus sign, no arrows."""
+    blocks = [dedent('''\
+        {
+            en = "Café"
+            ru = "Кафé"
+        }'''), dedent('''\
+        {
+            en = "-5 Fatigue"
+            ru = "−5 к усталости"
+        }''')]
+    load_ref(io.StringIO("local pairs = [\n" + "\n".join(blocks) + "\n]\n"))
+    assert sorted(b for bs in BROKEN.values() for b in bs) == sorted("\n" + b for b in blocks)
+
+
+def test_load_ref_ru_font_chars_not_flagged(clear_ref):
+    load_ref(io.StringIO(dedent('''\
+        local pairs = [
+            {
+                en = "\\"Café\\" - 5 crowns..."
+                ru = "«Кафе» — 5 крон… Ёж ½ ±"
+            }
+        ]
+    ''')))
+    assert BROKEN == {}
+
+
+def test_load_ref_other_lang_glyphs_not_checked(clear_ref):
+    OPTS["lang"] = "es"
+    try:
+        load_ref(io.StringIO(dedent('''\
+            local pairs = [
+                {
+                    en = "Year"
+                    es = "Año №1"
+                }
+            ]
+        ''')))
+    finally:
+        OPTS["lang"] = "ru"
+    assert BROKEN == {}
+
+
+def test_load_ref_flags_capture_without_mode(clear_ref):
+    """Without mode = "pattern" the runtime takes a capture for literal text, so it never matches."""
+    block = dedent('''\
+        {
+            en = "Brings along: <names:str>"
+            ru = "Принесёт с собой: <names>"
+        }''')
+    load_ref(io.StringIO("local pairs = [\n" + block + "\n]\n"))
+    assert list(BROKEN.values()) == [["\n" + block]]
+
+
+def test_load_ref_capture_with_mode_or_plural_not_flagged(clear_ref):
+    load_ref(io.StringIO(dedent('''\
+        local pairs = [
+            {
+                mode = "pattern"
+                en = "Brings along: <names:str>"
+                ru = "Принесёт с собой: <names>"
+            }
+            {
+                plural = "n"
+                en = "Adds <n:int> good traits"
+                n1 = "Добавляет <n> хорошую черту"
+                n2 = "Добавляет <n> хорошие черты"
+                n5 = "Добавляет <n> хороших черт"
+            }
+        ]
+    ''')))
+    assert BROKEN == {}
 
 
 def test_load_ref_proper_pattern_not_flagged(clear_ref):
@@ -587,7 +661,7 @@ def test_load_ref_proper_pattern_not_flagged(clear_ref):
             }
         ]
     ''')))
-    assert BAD_PATTERN_BLOCKS == []
+    assert BROKEN == {}
 
 def test_check_partial_flags_untranslated_concat_literal(clear_ref):
     """Concat 'New ' + getName([list of names]) matches pattern 'New <name:str>' via ref_en,
@@ -1055,15 +1129,13 @@ def clear_ref():
     CODE_RULES.clear()
     REF_BLOCKS.clear()
     KNOWN_WORDS.clear()
-    DUP_CAPTURE_BLOCKS.clear()
-    BAD_PATTERN_BLOCKS.clear()
+    BROKEN.clear()
     REF_CONDS.clear()
     REF_ALL_BLOCKS.clear()
     REF_INFO.update(version=None, text='')
     OUT_OF_RANGE_BLOCKS.clear()
     CODE_ENS.clear()
     STALE_CODE_BLOCKS.clear()
-    NO_GLYPH_BLOCKS.clear()
     OPTS['version'] = None
     FAILED_FILES.clear()
 

@@ -77,10 +77,10 @@ The game's names where it has them, Legends' from its Russian translation
 Single quotes, as data_014 does: `умения 'Стена щитов'`, `утратил черту 'Пьяница'`. NOT «ёлочки» or double quotes.
 A name standing alone (a list item, a label) takes no quotes: `Кузнечное мастерство (Лекарь):`.
 
-## Number sign
+## Characters the font lacks
 
-No `№`: the game's font has no glyph for it, it shows as a box (`rosetta -c` flags it). The number goes bare:
-`Заметка исследователя 1909`.
+The game's Russian font has no `№`, minus `−`, arrows, `≤`/`≥` or accented Latin: they show as a box, `rosetta -c`
+flags them. A number goes bare: `Заметка исследователя 1909`; a minus is the hyphen `-`.
 
 ## Event / combat log style
 

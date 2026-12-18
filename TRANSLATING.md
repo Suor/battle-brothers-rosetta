@@ -325,6 +325,7 @@ Report handling:
 - **DUPS**: the same `en` appears more than once. Only the first copy is ever used; the rest are dead weight (even if they carry a distinct code-reference comment — that comment is dropped). Remove the duplicates.
 - **STALE CODE**: the block's code-reference comment matches no source code: it is out of date or was written by hand. Put back the exact code the extractor gives for this `en` (`-r` output), never a retelling; otherwise the block is matched by `en` alone and checked against a placeholder, not real values.
 - **OUT OF RANGE**: the string is back in the sources, but the version condition of its block excludes their version (see below). Move the pair to the block for all versions, `-r` does it by itself.
+- **BROKEN**: the pair never works or looks wrong in the game, the reason is in the header. Fix what it names.
 
 Use `-r` only as a merge helper when many entries changed:
 
