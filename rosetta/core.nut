@@ -169,7 +169,7 @@ Table.extend(def, {
     // img + imgtooltip + reforged refs + bbcode + HTML entities + HTML tags
     tagsRe = regexp(@"\[img[^\]]*\][^\[]+\[/img\w*\]|\[[0-9=]+\][^\[]+\.png\[/[0-9=]+\]|\[[^\]]+]|&\w+;|<[^>]+>")
     // drop partial words adjacent to patterns
-    patternKeyRe = regexp(@"([\w!-;?-~]*)<\w+:(\w+)>([\w!-;?-~]*)")
+    patternKeyRe = regexp(@"([\w!-;=?-~]*)<\w+:(\w+)>([\w!-;=?-~]*)")
     stop = (function () {
         local set = {};
         foreach (w in split("a the of in at to as is be are do has have having not and or"

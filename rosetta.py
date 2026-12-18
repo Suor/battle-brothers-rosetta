@@ -459,7 +459,7 @@ IMG_RE = re.compile(r'\[img[^\]]*\][^\[]+\[/img\w*\]|\[[^\]]+]')  # img + imgtoo
 TAGS_RE = re.compile(r'\[[^\]]+]|\[\w+[^\]]*$|^\]')  # full open or close and cut in half open
 stop = set("""a the of in at to as is be are do has have having not and or"
               it it's its this that he she his her him ah eh , .""".split(" "))
-PATTERN_KEY_RE = re.compile(r"([\w!-;?-~]*)<\w+:(\w+)>([\w!-;?-~]*)")  # drop partial words adjacent to patterns
+PATTERN_KEY_RE = re.compile(r"([\w!-;=?-~]*)<\w+:(\w+)>([\w!-;=?-~]*)")  # drop partial words adjacent to patterns
 
 def _strip_tags(s):
     s = NESTED_RE.sub(r'\1', s)

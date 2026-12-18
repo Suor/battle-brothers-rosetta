@@ -248,6 +248,13 @@ setup({
 })
 assertTr("abc tail", "abc tail"); // didn't match
 
+// A literal color tag glued to a capture is not the rule's key
+setup({
+    mode = "pattern"
+    en = "[color=%negative%]<dmg:int>[/color] Hitpoints"
+    ru = "[color=%negative%]<dmg>[/color] здоровья"
+})
+assertTr("[color=%negative%]5[/color] Hitpoints", "[color=%negative%]5[/color] здоровья");
 
 setup({
     mode = "pattern"
