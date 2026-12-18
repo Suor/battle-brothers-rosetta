@@ -248,6 +248,11 @@ setup({
 })
 assertTr("abc tail", "abc tail"); // didn't match
 
+// A template var keeps its color tag around the translated text
+setup({en = "Direwolves", ru = "Лютоволки"});
+assertEq(["Direwolves" "[color=#6f91c9]Direwolves[/color]" 7 "Hans"].map(@(v) def.translateVar(v)),
+         ["Лютоволки" "[color=#6f91c9]Лютоволки[/color]" 7 "Hans"]);
+
 // A literal color tag glued to a capture is not the rule's key
 setup({
     mode = "pattern"

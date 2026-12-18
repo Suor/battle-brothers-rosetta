@@ -483,6 +483,14 @@ Table.extend(def, {
         return _tooltip.map(
             @(item) "text" in item ? Table.extend(item, {text = self.translate(item.text)}) : item);
     }
+    coloredRe = regexp(@"^(\[color=[^\]]*\])(.*)(\[/color\])$")
+    function translateVar(_value) {
+        if (typeof _value != "string") return _value;
+        local m = coloredRe.capture(_value);
+        if (m == null) return translate(_value);
+        local part = @(i) _value.slice(m[i].begin, m[i].end);
+        return part(1) + translate(part(2)) + part(3);
+    }
     perksCache = {}
     function translatePerk(_perk) {
         if (_perk == null) return _perk;

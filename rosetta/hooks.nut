@@ -201,7 +201,7 @@ mod.queue(">mod_msu", function () {
     // Changing active language mid-campaign will lead to some strings be still in the old lang.
     local buildTextFromTemplate = ::buildTextFromTemplate;
     ::buildTextFromTemplate = function (_text, _vars) {
-        return buildTextFromTemplate(_(_text), _vars);
+        return buildTextFromTemplate(_(_text), _vars.map(@(v) [v[0], def.translateVar(v[1])]));
     }
 
     // Screen lists are concatenated in event/contract code, never seeing the template engine
