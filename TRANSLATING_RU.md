@@ -72,6 +72,11 @@ The game's names where it has them, Legends' from its Russian translation
 | Bear                          | Медведь                                   |
 | Enraged Hyena                 | Бешеная гиена                             |
 
+## Quotes
+
+Single quotes, as data_014 does: `умения 'Стена щитов'`, `утратил черту 'Пьяница'`. NOT «ёлочки» or double quotes.
+A name standing alone (a list item, a label) takes no quotes: `Кузнечное мастерство (Лекарь):`.
+
 ## Number sign
 
 No `№`: the game's font has no glyph for it, it shows as a box (`rosetta -c` flags it). The number goes bare:
