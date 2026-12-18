@@ -480,8 +480,11 @@ Table.extend(def, {
     function translateTooltip(_tooltip) {
         if (_tooltip == null) return null;
         local self = this;
-        return _tooltip.map(
-            @(item) "text" in item ? Table.extend(item, {text = self.translate(item.text)}) : item);
+        return _tooltip.map(function (item) {
+            if ("text" in item) item.text = self.translate(item.text);
+            if ("children" in item) item.children = self.translateTooltip(item.children);
+            return item;
+        });
     }
     coloredRe = regexp(@"^(\[color=[^\]]*\])(.*)(\[/color\])$")
     function translateVar(_value) {

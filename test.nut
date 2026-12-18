@@ -253,6 +253,11 @@ setup({en = "Direwolves", ru = "Лютоволки"});
 assertEq(["Direwolves" "[color=#6f91c9]Direwolves[/color]" 7 "Hans"].map(@(v) def.translateVar(v)),
          ["Лютоволки" "[color=#6f91c9]Лютоволки[/color]" 7 "Hans"]);
 
+// Nested hint lines, as Reforged lists the recipes an item goes into, are translated too
+setup({en = "Direwolves", ru = "Лютоволки"});
+assertEq(def.translateTooltip([{id = 50, text = "Direwolves", children = [{id = 10, text = "Direwolves"}]}]),
+         [{id = 50, text = "Лютоволки", children = [{id = 10, text = "Лютоволки"}]}]);
+
 // A literal color tag glued to a capture is not the rule's key
 setup({
     mode = "pattern"
