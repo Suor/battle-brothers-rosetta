@@ -150,7 +150,7 @@ def run_check(*paths):
     stale = version and ref_version and cmp_version(version, ref_version) > 0
 
     if new_blocks or unmatched_blocks or partial_blocks or DUP_BLOCKS or DUP_CAPTURE_BLOCKS \
-            or BAD_PATTERN_BLOCKS or OUT_OF_RANGE_BLOCKS or STALE_CODE_BLOCKS or stale:
+            or BAD_PATTERN_BLOCKS or OUT_OF_RANGE_BLOCKS or STALE_CODE_BLOCKS or NO_GLYPH_BLOCKS or stale:
         print(yellow(f"CHECK: {OPTS['check']}"), file=sys.stderr)
         if stale:
             out(red(f"VERSION: the translation is for {ref_version}, the sources are {version},"
@@ -184,6 +184,10 @@ def run_check(*paths):
             out(red("STALE CODE (the // comment matches no source code - put back the code the extractor gives):"))
             for b in STALE_CODE_BLOCKS:
                 out(b)
+        if NO_GLYPH_BLOCKS:
+            out(red("NO GLYPH (the game's font has no №, it shows as a box):"))
+            for b in NO_GLYPH_BLOCKS:
+                out(_format(b))
         if BAD_PATTERN_BLOCKS:
             out(red("BAD PATTERNS (raw extractor hint left in 'en' - rewrite as a <name:type> capture, it never matches at runtime):"))
             for b in BAD_PATTERN_BLOCKS:
@@ -275,6 +279,8 @@ REF_INFO = {"version": None, "text": ""}  # mod version the translation is check
 OUT_OF_RANGE_BLOCKS = []  # strings found in sources whose block condition excludes their version
 CODE_ENS = defaultdict(list)  # code key -> en of its blocks, to tell stale code comments
 STALE_CODE_BLOCKS = []  # blocks whose code comment matches no source code
+NO_GLYPH_BLOCKS = []  # translations using a char the game's font has no glyph for
+_NO_GLYPH_RE = re.compile(r'^\s*\w\w\s*=\s*"[^"\n]*№', re.MULTILINE)
 
 _CAPTURE_RE = re.compile(r'<(\w+):\w+>')
 def _dup_captures(en):
@@ -318,6 +324,8 @@ def load_ref(ref_file, silent=False):
                     if en in REF_BLOCKS:
                         DUP_BLOCKS.append(block)
                         continue
+                    if not silent and _NO_GLYPH_RE.search(block):
+                        NO_GLYPH_BLOCKS.append(block)
                     pair = '' if silent else block
                     if en and not silent:
                         REF_ALL_BLOCKS[en] = block

@@ -72,6 +72,11 @@ The game's names where it has them, Legends' from its Russian translation
 | Bear                          | Медведь                                   |
 | Enraged Hyena                 | Бешеная гиена                             |
 
+## Number sign
+
+No `№`: the game's font has no glyph for it, it shows as a box (`rosetta -c` flags it). The number goes bare:
+`Заметка исследователя 1909`.
+
 ## Event / combat log style
 
 Check `data_014` for tense and color markup before translating log strings. Russian log messages may use **present tense** where English uses past ("has destroyed" → уничтожает), and may **color-format nouns** (e.g. `[color=#333333]щит[/color]`).

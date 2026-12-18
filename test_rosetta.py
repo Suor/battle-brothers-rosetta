@@ -9,7 +9,7 @@ from rosetta import extract, load_ref, run_check, check, OPTS, FAILED_FILES, \
     SEEN, REF_PAIRS, REF_RULES, CODE_RULES, REF_BLOCKS, KNOWN_WORDS, _refresh_code, \
     DUP_CAPTURE_BLOCKS, _dup_captures, BAD_PATTERN_BLOCKS, _bad_pattern_captures, \
     REF_CONDS, REF_ALL_BLOCKS, REF_INFO, OUT_OF_RANGE_BLOCKS, detect_version, version_matches, \
-    extract_with_ref, CODE_ENS, STALE_CODE_BLOCKS
+    extract_with_ref, CODE_ENS, STALE_CODE_BLOCKS, NO_GLYPH_BLOCKS
 
 OPTS['context'] = True
 OPTS['debug'] = True
@@ -566,6 +566,17 @@ def test_load_ref_flags_raw_hint_pattern(clear_ref):
     assert len(BAD_PATTERN_BLOCKS) == 1
 
 
+def test_load_ref_flags_char_missing_from_font(clear_ref):
+    """The game's font has no glyph for some chars, they show as a box."""
+    block = dedent('''\
+        {
+            en = "Research Note #42"
+            ru = "Заметка исследователя №42"
+        }''')
+    load_ref(io.StringIO("local pairs = [\n" + block + "\n]\n"))
+    assert NO_GLYPH_BLOCKS == ["\n" + block]
+
+
 def test_load_ref_proper_pattern_not_flagged(clear_ref):
     load_ref(io.StringIO(dedent('''\
         local pairs = [
@@ -1052,6 +1063,7 @@ def clear_ref():
     OUT_OF_RANGE_BLOCKS.clear()
     CODE_ENS.clear()
     STALE_CODE_BLOCKS.clear()
+    NO_GLYPH_BLOCKS.clear()
     OPTS['version'] = None
     FAILED_FILES.clear()
 
