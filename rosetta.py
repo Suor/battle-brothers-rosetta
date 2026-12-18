@@ -240,7 +240,7 @@ def _leaked_literals(block, seen):
         if s in seen: continue
         seen.add(s)
         # _iter_keys passes signed numbers and bits of markup as words, neither is a literal to translate
-        if {k for k in _iter_keys(s) if not re.fullmatch(r'[+-]\d[\d.,]*|[^\w]+', k)} <= KNOWN_WORDS: continue
+        if {k for k in _words(s) if not re.fullmatch(r'[+-]\d[\d.,]*|[^\w]+', k)} <= KNOWN_WORDS: continue
         leaked.append(s)
     return leaked
 
@@ -289,6 +289,10 @@ def _bad_pattern_captures(en):
     return _HINT_RE.findall(_CAPTURE_RE.sub('', en))
 _SKIP_UNMATCHED_RE = re.compile(r'\bskip_unmatched\s*=\s*true\b')
 KNOWN_WORDS = set()  # words seen in any en/no_en (mod + silent pack), for PARTIAL check
+
+def _words(s):
+    """Words for the PARTIAL check: a "{a | b}" template's braces glue to the words they hold"""
+    return _iter_keys(re.sub(r'[{}|]', ' ', s))
 
 def load_ref(ref_file, silent=False):
     if not OPTS["quiet"] and not hasattr(ref_file, 'read'):
@@ -343,12 +347,12 @@ def load_ref(ref_file, silent=False):
                         code.append(val)
             elif tok == 'en':
                 en = ast.literal_eval(val)
-                KNOWN_WORDS.update(_iter_keys(en))
+                KNOWN_WORDS.update(_words(en))
             elif tok == 'no_en':
                 no_en = ast.literal_eval(val)
                 if no_en not in REF_PAIRS:
                     REF_PAIRS[no_en] = '' if silent else m
-                KNOWN_WORDS.update(_iter_keys(no_en))
+                KNOWN_WORDS.update(_words(no_en))
             elif tok == 'other':
                 if level > 0:
                     meat = True
