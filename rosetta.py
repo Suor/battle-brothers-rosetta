@@ -896,7 +896,7 @@ from itertools import product
 
 STOP_FUNCS = [
     r'regexp|rawin|rawget|createColor|getSprite|addSprite|setSpriteOffset',
-    r'startswith|endswith|cutprefix|cutsuffix',
+    r'startswith|endswith|cutprefix|cutsuffix|String\.contains',
     r'log(Info|Warning|Error)|Debug\.with|Debug\.log|logRepr|printData|printLog',
     r'mods_queue|queue|require|conflictWith|conf|getSetting|hasSetting',
     r'isKindOf|mods_isClass|Properties\.(get|remove)',
