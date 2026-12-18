@@ -22,6 +22,7 @@ Never glue endings like `ход(а,ов)`, even though data_014 does: use `plura
 | Background       | предыстория        | A brother's background, as the game's tooltip «Предыстория: Летописец». |
 | Origin           | происхождение      | The company's starting scenario («Выбор происхождения»); also noble/lowborn birth in flavor text. |
 | Crowns           | кроны              | The currency: «50 крон», NOT монет/монеты. |
+| Gilder           | Златоликий         | The southern god. |
 | Polearm / Bow / Crossbow Mastery | Мастер древкового оружия / лука / арбалета | |
 | Dazed            | Выбит дух          | NOT одурманенный/дезориентированный. |
 | Melee / Ranged defense | защита в ближнем / дальнем бою | The preposition is required: NOT «защита ближнего боя». |
@@ -42,6 +43,33 @@ Use the exact names from `data_014/scripts/config/character.nut` (`MoraleStateNa
 
 As an adjective: «нерешительный боевой дух», «сломленный боевой дух», «решительный боевой дух», «уравновешенный боевой дух».
 NOT: wavering ≠ «колебание», breaking ≠ «паника», confident ≠ «уверенный», steady ≠ «стойкий».
+
+## Beasts
+
+The game's names where it has them, Legends' from its Russian translation (`3rdparty/legends_ru/`, its `README.md`).
+
+| English                       | Russian                                   |
+|-------------------------------|-------------------------------------------|
+| Unhold                        | тролль                                    |
+| Schrat                        | леший                                     |
+| Direwolf                      | лютоволк                                  |
+| Webknecht                     | сетеплёт                                  |
+| Nachzehrer / Ghoul            | нахцерер                                  |
+| Lindwurm                      | линдвурм                                  |
+| Hyena                         | гиена                                     |
+| Redback Spider                | Красный паук                              |
+| Rock Unhold                   | Каменный тролль                           |
+| Skin Ghoul                    | Бледный упырь                             |
+| White Direwolf                | Белый лютоволк                            |
+| White Wolf                    | белый волк                                |
+| Stollwurm                     | Штолльвурм                                |
+| Heartwood / Greenwood Schrat  | Могучий леший                             |
+| Heartwood / Greenwood Sapling | Могучий отросток                          |
+| Basilisk                      | Василиск                                  |
+| Basilisk Sentry               | Василиск-страж                            |
+| Basilisk Drone                | Василиск-трутень                          |
+| Bear                          | Медведь                                   |
+| Enraged Hyena                 | Бешеная гиена                             |
 
 ## Event / combat log style
 
