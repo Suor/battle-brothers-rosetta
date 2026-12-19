@@ -1,7 +1,7 @@
 from pprint import pprint
 import io
 import re
-from textwrap import dedent
+from textwrap import dedent, indent
 
 import sys
 import pytest
@@ -9,7 +9,7 @@ from rosetta import extract, load_ref, run_check, check, OPTS, FAILED_FILES, \
     SEEN, REF_PAIRS, REF_RULES, CODE_RULES, REF_BLOCKS, KNOWN_WORDS, _refresh_code, \
     BROKEN, _dup_captures, _bad_pattern_captures, \
     REF_CONDS, REF_ALL_BLOCKS, REF_INFO, OUT_OF_RANGE_BLOCKS, detect_version, version_matches, \
-    extract_with_ref, CODE_ENS, STALE_CODE_BLOCKS
+    extract_with_ref, CODE_ENS, STALE_CODE_BLOCKS, _format, main, red
 
 OPTS['context'] = True
 OPTS['debug'] = True
@@ -1196,6 +1196,75 @@ def test_check_not_utf8(clear_ref, tmp_path, capsys):
     assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one", "Bad � two"]
     assert re.findall(r'NOT UTF-8: [^\x1b]*', capsys.readouterr().err) == [
         f"NOT UTF-8: {tmp_path}/a.nut:2, the game shows no text there"]
+
+def test_old_fills_by_context(monkeypatch):
+    monkeypatch.setitem(OPTS, "context", False)
+    en = dedent('''
+        function a() {
+            this.m.Title = "Hi" + " there";
+            this.m.Name = "Same";
+        }
+        function b() { return ["One", "Two"]; }
+        function c() { return ["Cave", "Den"]; }
+        function d() { return ["Two", "Three"]; }
+    ''')
+    old = dedent('''
+        function a() {
+            this.m.Title = ::pre() + " там";
+            this.m.Name = "Same";
+        }
+        function b() { return ["Один", "Два"]; }
+        function c() { return ["Пещера", "Нора", "Логово"]; }
+        function d() { return ["Два", "Три"]; }
+    ''')
+    SEEN.clear()
+    assert "\n".join(map(_format, extract(en, "a.nut", old))) == indent(dedent('''\
+        // The translated mod has other code here, check this pair
+        {
+            // this.m.Title = "Hi" + " there";
+            en = "Hi there"
+            ru = "<::pre()> там"
+        }
+        {
+            en = "Same"
+            ru = ""
+        }
+        {
+            en = "One"
+            ru = "Один"
+        }
+        {
+            en = "Two"
+            ru = "Два"
+        }
+        {
+            en = "Cave"
+            ru = ""
+        }
+        {
+            en = "Den"
+            ru = ""
+        }
+        // Strings extracted for this context from the translated version of the mod.
+        // Cannot automatically tell which of them correspond to which English phrases above.
+        // "Пещера"
+        // "Нора"
+        // "Логово"
+        {
+            en = "Three"
+            ru = "Три"
+        }'''), "    ")
+
+def test_old_needs_same_files(clear_ref, tmp_path, monkeypatch, capsys):
+    for mod, name in [("en", "a.nut"), ("ru", "b.nut")]:
+        (tmp_path / mod / "scripts").mkdir(parents=True)
+        (tmp_path / mod / "scripts" / name).write_text('local x = "Text";')
+    monkeypatch.setitem(OPTS, "old", None)
+    monkeypatch.setattr(sys, "argv", ["rosetta.py", "--old", str(tmp_path / "ru"), str(tmp_path / "en")])
+    with pytest.raises(SystemExit):
+        main()
+    assert capsys.readouterr().err.splitlines()[-3:] == red(
+        "Different .nut files, are these the same mod version?\n  scripts/a.nut\n  scripts/b.nut").splitlines()
 
 def test_check_fails_on_unparsed_files(clear_ref, monkeypatch):
     monkeypatch.setitem(OPTS, 'failfast', False)

@@ -6,13 +6,13 @@ This mode is for bootstrapping only. After a Rosetta file exists, normal updates
 
 ## CLI
 
-Use `-o<old-mod>`:
+Use `--old <old-mod>`:
 
 ```bash
-python rosetta.py -lru -o path/to/old_translated_mod path/to/original_mod > rosetta_ru.nut
+python rosetta.py -lru --old path/to/old_translated_mod path/to/original_mod > rosetta_ru.nut
 ```
 
-`-o` is mutually exclusive with `-r` and `-c`.
+`--old` is mutually exclusive with `-r` and `-c`.
 
 The target language is still controlled only by `-l`; for example `-lru` writes `ru = "..."`.
 
@@ -40,6 +40,7 @@ Instead, use a side-effect-free candidate collection pass per file:
 - do not short-circuit candidates because a silent language pack covers them
 - keep ordinary parse-failure behavior: report and fall back per expression where the extractor already does so
 - if an exception escapes a file, handle it like normal extraction: warn and continue unless `-x`
+- if only the old translated file fails, still emit its English pairs, with the target language field empty
 
 `pack_<lang>.nut` should still be loaded silently, but only affect the emit/postprocess phase, not candidate counts.
 
@@ -82,6 +83,8 @@ Within a matched context:
 
 - if original and old translated candidate counts are equal, pair by order
 - if counts differ, treat the context as ambiguous
+- if a paired string's code differs once strings are blanked and whitespace and comments dropped, still fill it, but mark the pair with a comment to check: a translator's own edit and a misplaced string both look like this
+- an old string equal to the English one leaves the target language field empty: it is untranslated
 
 Entries with empty context are still valid and can be matched the same way.
 
@@ -118,6 +121,8 @@ Output remains normal Rosetta extractor output based on the original English sou
 - preserve existing normal semantics for duplicate and silent-pack suppression, but only after matching counts are computed
 - duplicate suppression should remain global like normal extraction output
 
+The output is a draft to review, not a finished translation.
+
 For confident contexts, fill the target language field from the old translated candidate's normalized extracted string exactly as extracted, including placeholder hints.
 
 For ambiguous contexts:
@@ -125,6 +130,7 @@ For ambiguous contexts:
 - emit the English pairs first with empty target language fields
 - after the last emitted pair from that context, emit one comment block with all old translated candidates from that context
 - do not emit an orphan candidate block if all English pairs from the context were suppressed
+- a context translated differently in different places is a Rosetta limitation: such strings need ids or tags (`tags-plan.md`); the code emitting these blocks carries a TODO for it
 
 Suggested ambiguous comment block:
 
@@ -141,11 +147,13 @@ Do not use `// en = ...` in these comments because the reference parser treats t
 
 ## Diagnostics
 
-When not quiet, print concise stderr diagnostics for non-confident contexts, for example:
+When not quiet, print concise stderr diagnostics for non-confident contexts with English strings, for example:
 
 ```text
-parallel: scripts/foo.nut q.getTooltip(): 3 original strings, 5 old strings, emitted old candidates as comments
-parallel: scripts/bar.nut create(): 2 original strings, 0 old strings
+old: scripts/foo.nut q.getTooltip(): 3 original strings, 5 old strings
+old: scripts/bar.nut create(): 2 original strings, 0 old strings
 ```
+
+Old contexts with no English strings affect nothing and are not reported.
 
 Stdout must remain valid Squirrel output.

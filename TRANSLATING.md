@@ -19,6 +19,7 @@ Step-by-step guide for creating or updating Rosetta translations for Battle Brot
 - [Fixing a Translation File](#fixing-a-translation-file)
 - [Updating to a New Version of the Mod](#updating-to-a-new-version-of-the-mod)
 - [Shared Translation Packs](#shared-translation-packs)
+- [Migrating from non-rosetta translations](#migrating-from-non-rosetta-translations)
 - [Terminology & Conventions](#terminology--conventions)
     - [Before translating a mod](#before-translating-a-mod)
 - [Reference Examples](#reference-examples)
@@ -367,6 +368,21 @@ generated output. Before writing a new pattern, check `pack_ru.nut` — common g
 stat patterns (Durability, Maximum Fatigue, Initiative, Resolve, etc.) are likely
 already there. If a generic pattern is missing from pack, add it there rather
 than in the mod-specific file.
+
+
+## Migrating from non-rosetta translations
+
+Old "copy and translate strings" mod translations can be converted to rosetta semi-automatically.
+Take the original and the translated copy of the same mod version, dirs or zips, and run:
+
+```bash
+rosetta -lru --old <translated-mod> <original-mod> > <mod_name>/rosetta_ru.nut
+```
+
+Strings are paired by context, so the result is a draft: review every pair.
+`// The translated mod has other code here` marks a pair whose code was changed in the copy;
+a context with a different number of strings there keeps `ru` empty and lists the copy's strings
+in a comment after it.
 
 
 ## Terminology & Conventions

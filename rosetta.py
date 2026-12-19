@@ -4,6 +4,7 @@ Usage:
     python rosetta.py <mod-file> > <to-file> [options]
     python rosetta.py <mod-dir> > <to-file> [options]
     python rosetta.py -c<file> <mod-file-or-dir>... [options]
+    python rosetta.py --old <translated-mod> <mod-dir> > <to-file> [options]
 
 Extracts strings and prepares a rosetta style translation file.
 
@@ -24,6 +25,8 @@ Options:
     -q            Less output
     -x            Stop on error
     --context     Include context comments into generated code
+    --old <mod>   Fill translations from a translated copy of the same mod version,
+                  strings matched by context; a draft to review
     -h, --help    Show this help
 """
 # TODO: autopattern for
@@ -66,7 +69,7 @@ NUT_FOOTER = """
 ::Rosetta.add(rosetta, pairs);""".lstrip()
 
 OPTS = {"lang": "ru", "engine": None, "ref": None, "check": None, "version": None,
-        "debug": False, "failfast": False, "context": False, "quiet": False}
+        "debug": False, "failfast": False, "context": False, "quiet": False, "old": None}
 
 def main():
     if "-h" in sys.argv or "--help" in sys.argv:
@@ -75,6 +78,7 @@ def main():
 
     bool_opts = {"f": "force", "t": "tabs", "d": "debug", "x": "failfast", "q": "quiet"}
     long_opts = {"context": "context"}
+    long_arg_opts = {"old": "old"}
     arg_opts = {"l": "lang", "t": "engine", "r": "ref", "c": "check", "v": "version"}
 
     # Parse options
@@ -82,10 +86,13 @@ def main():
     arg_it = iter(sys.argv[1:])
     for x in arg_it:
         if x.startswith("--"):
-            name = x[2:]
-            if name not in long_opts:
+            name, eq, val = x[2:].partition("=")
+            if name in long_arg_opts:
+                OPTS[long_arg_opts[name]] = val if eq else next(arg_it)
+            elif name in long_opts:
+                OPTS[long_opts[name]] = True
+            else:
                 exit('Unknown option "%s"' % x)
-            OPTS[long_opts[name]] = True
         elif x[0] != "-" or x == "-":
             args.append(x)
         elif x[1] in arg_opts:
@@ -104,6 +111,8 @@ def main():
         exit("Please specify file or dir")
     elif len(args) > 1 and not OPTS["check"]:
         exit("Too many arguments")
+    elif OPTS["old"] and (OPTS["ref"] or OPTS["check"]):
+        exit("--old goes without -r and -c")
 
     if OPTS["engine"]:
         import xt
@@ -121,6 +130,13 @@ def main():
     if OPTS["ref"]:
         load_ref(OPTS["ref"])
         print(extract_with_ref(args[0]), end='')
+        return
+
+    if OPTS["old"]:
+        files, olds = mod_files(args[0]), mod_files(OPTS["old"])
+        if diff := sorted(files.keys() ^ olds.keys()):
+            exit("Different .nut files, are these the same mod version?\n  " + "\n  ".join(diff))
+        extract_files([(f, inner) for inner, f in files.items()], olds=olds)
         return
 
     extract_files(nut_files(args))
@@ -517,10 +533,16 @@ def nut_files(paths):
     for path in map(mod_path, paths):
         if path.is_dir():
             found = sorted(path.glob("**/*.nut"), key=lambda f: PurePosixPath(str(f)))
-            files += [(f, str(f)[len(str(path)):]) for f in found]
+            files += [(f, str(f)[len(str(path)):].lstrip('/')) for f in found]
         else:
             files.append((path, path.name))
     return files
+
+def mod_files(path):
+    """{path within the mod: file} of a mod root"""
+    if not (mod_path(path) / "scripts").is_dir():
+        exit("No scripts/ in %s, point at the mod root" % path)
+    return {inner: f for f, inner in nut_files([path]) if not FILES_SKIP_RE.search(inner)}
 
 def extract_with_ref(path):
     pieces = []
@@ -575,7 +597,7 @@ def _ref_header(version):
     return re.sub(r'(\bmod\s*=\s*\{[^}]*\bversion\s*=\s*)("?)[\d.]+"?',
                   lambda m: m.group(1) + m.group(2) + version + m.group(2), header, count=1)
 
-def extract_files(files, out=print):
+def extract_files(files, out=print, olds={}):
     count, skipped, failed = 0, 0, 0
     out(NUT_HEADER.format(**OPTS))
 
@@ -589,7 +611,7 @@ def extract_files(files, out=print):
         if not OPTS["quiet"]:
             print(yellow("FILE: %s" % subfile), file=sys.stderr)
         try:
-            extract_file(subfile, out)
+            extract_file(subfile, out, olds.get(inner))
         except Exception as e:
             if OPTS["failfast"]:
                 raise
@@ -606,13 +628,8 @@ def extract_files(files, out=print):
         + (f", failed {failed}" if failed else "")),
           file=sys.stderr)
 
-def extract_file(filename, out):
-    code = filename.read_text(encoding='utf8', errors='replace')
-    for lineno, line in enumerate(code.splitlines(), 1):
-        if '�' in line:
-            warn("NOT UTF-8: %s:%d, the game shows no text there" % (filename, lineno))
-
-    pairs = list(extract(code, filename=filename))
+def extract_file(filename, out, old=None):
+    pairs = extract(read_code(filename), filename, old and read_code(old))
 
     if pairs:
         out("    // FILE: %s" % filename)
@@ -628,6 +645,13 @@ def extract_file(filename, out):
 
     for pair in pairs:
         out(_format(pair))
+
+def read_code(filename):
+    code = filename.read_text(encoding='utf8', errors='replace')
+    for lineno, line in enumerate(code.splitlines(), 1):
+        if '�' in line:
+            warn("NOT UTF-8: %s:%d, the game shows no text there" % (filename, lineno))
+    return code
 
 def _format(d):
     if isinstance(d, str):
@@ -736,7 +760,8 @@ def _seen_key(opt):
     return re.sub(r'<[^>]*>', lambda m: re.sub(r'\d+', '1', m.group()), opt)
 
 
-def extract(code, filename=None):
+def candidates(code):
+    """(opt, expr, code lines, context) of every string, no dedup or refs"""
     stream = TokenStream(code)
     context = ContextTracker(stream.clone())  # iterates independently
     lines = code.splitlines()
@@ -753,42 +778,107 @@ def extract(code, filename=None):
             debug('OPT', opt)
             if not opt_has_str(opt):
                 continue
-            opt = str_opt(opt)
-
-            seen_key = _seen_key(opt)
-            if seen_key in SEEN: continue
-            SEEN.add(seen_key)
-
-            code, pair = None, None
-            if expr.op != 'str' or '<' in opt or '%s' in opt:
-                # A single token expr leaves the stream on it, so peek(-1) points before its line
-                # Nothing before it when the previous string ends right there, as in an array without commas
-                code = lines[expr.n - 1:max(expr.n, stream.peek(-1).n or expr.n)]
-                pair = ref_code(code)
-                if pair is None:
-                    pair = ref_en(opt)
-                    if pair not in {None, ''}:
-                        pair = _refresh_code(pair, code)
-            else:
-                pair = ref_en(opt)
-
-            if pair is not None:
-                if pair != '':
-                    yield pair
-                continue
-
-            # TODO: better expr detection
-            pair = {"mode": "pattern"} if expr.op != 'str' and '<' in opt or '%s' in opt else {}
-            pair |= {"en": opt, OPTS["lang"]: ''}
-            if code:
-                pair["_code"] = code
-            if OPTS['context']:
-                pair["_context"] = context.get_context()
-
-            debug(_format(pair))
-            yield pair
+            # A single token expr leaves the stream on it, so peek(-1) points before its line
+            # Nothing before it when the previous string ends right there, as in an array without commas
+            code = lines[expr.n - 1:max(expr.n, stream.peek(-1).n or expr.n)]
+            yield str_opt(opt), expr, code, context.get_context()
 
         stream.chop()
+
+
+def extract(code, filename=None, old_code=None):
+    cands = list(candidates(code))
+    olds, ambiguous = {}, {}
+    if old_code is not None:
+        try:
+            olds, ambiguous = match_old(filename, cands, list(candidates(old_code)))
+        except Exception:
+            if OPTS["failfast"]:
+                raise
+            import traceback
+            warn(traceback.format_exc()
+                 + "old: %s: its translated copy failed, strings left untranslated" % filename)
+    lang = OPTS["lang"]
+    out, out_contexts = [], []
+
+    for i, (opt, expr, code, context) in enumerate(cands):
+        seen_key = _seen_key(opt)
+        if seen_key in SEEN: continue
+        SEEN.add(seen_key)
+
+        pair = None
+        if expr.op != 'str' or '<' in opt or '%s' in opt:
+            pair = ref_code(code)
+            if pair is None:
+                pair = ref_en(opt)
+                if pair not in {None, ''}:
+                    pair = _refresh_code(pair, code)
+        else:
+            code = None
+            pair = ref_en(opt)
+
+        if pair is not None:
+            if pair != '':
+                out.append(pair)
+                out_contexts.append(None)
+            continue
+
+        # TODO: better expr detection
+        pair = {"mode": "pattern"} if expr.op != 'str' and '<' in opt or '%s' in opt else {}
+        pair |= {"en": opt, lang: ''}
+        if i in olds:
+            pair[lang], code_differs = olds[i]
+            if code_differs:
+                out.append("    // The translated mod has other code here, check this pair")
+                out_contexts.append(None)
+        if code:
+            pair["_code"] = code
+        if OPTS['context']:
+            pair["_context"] = context
+
+        debug(_format(pair))
+        out.append(pair)
+        out_contexts.append(context)
+
+    # TODO: Rosetta translates a string the same everywhere, so a context translated differently
+    #       needs ids or tags (docs/tags-plan.md) to keep its strings apart
+    for context, old_opts in ambiguous.items():
+        last = max((j for j, c in enumerate(out_contexts) if c == context), default=None)
+        if last is not None:
+            out.insert(last + 1, "\n".join([
+                "    // Strings extracted for this context from the translated version of the mod.",
+                "    // Cannot automatically tell which of them correspond to which English phrases above.",
+                *(f"    // {nutstr(o)}" for o in old_opts)]))
+            out_contexts.insert(last + 1, None)
+    return out
+
+
+def match_old(filename, cands, old_cands):
+    """{cand index: (old translation, code differs)}, {context: old strings} where counts differ"""
+    groups, old_groups = defaultdict(list), defaultdict(list)
+    for i, cand in enumerate(cands):
+        groups[cand[3]].append(i)
+    for cand in old_cands:
+        old_groups[cand[3]].append(cand)
+
+    olds, ambiguous = {}, {}
+    for context, idxs in groups.items():
+        old_group = old_groups.get(context, [])
+        if len(idxs) == len(old_group):
+            for i, (old_opt, _, old_code, _) in zip(idxs, old_group):
+                opt, _, code, _ = cands[i]
+                olds[i] = ('' if old_opt == opt else old_opt), _skeleton(code) != _skeleton(old_code)
+            continue
+        if not OPTS["quiet"]:
+            warn("old: %s %s: %d original strings, %d old strings"
+                 % (filename, context or '<top>', len(idxs), len(old_group)))
+        if old_group:
+            ambiguous[context] = [o[0] for o in old_group]
+    return olds, ambiguous
+
+def _skeleton(code):
+    return [tok.val if tok.op != 'str' else '""' for tok in iter_tokens('\n'.join(code))
+            if tok.op != 'comment']
 
 
 def extract_expr(stream, lines):
