@@ -1027,7 +1027,11 @@ def _rewinds(stream):
         elif tok.val in {',', '['}:
             yield i
         elif tok.val in REWIND_PARENS:
+            close = i
             i = _rewind_parens(stream, i, tok)
+            if tok.val == ')' and stream.peek(-i - 1).val == '@':  # lambda body acts as return
+                yield close
+                break
             tok = stream.peek(-i)
         elif tok.val == '(':
             #  yield i will capture the first arg of the func, which is wrong,

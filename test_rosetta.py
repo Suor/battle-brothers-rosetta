@@ -350,6 +350,12 @@ def test_push():
     code = 'spent.push("[img]gfx/fun_facts/ammo.png[/img]" + Util.round(S.Ammo) + "hi");'
     assert list_en(code) == ['[img]gfx/fun_facts/ammo.png[/img]<Util.round(S.Ammo)>hi']
 
+def test_lambda(capsys):
+    code = '''{getResult = @(_event) "B", Text = "Hi there"}
+              local f = @(_e) "Hi " + _e.Name;'''
+    assert list_en(code) == ['B', 'Hi there', 'Hi <_e.Name>']
+    assert re.findall('FAILED TO PARSE', capsys.readouterr().err) == []
+
 def test_in():
     code = 'local tpl = _kill.Fatality in fatalities ? fatalities[_kill.Fatality] : "Killed %s";'
     assert list_en(code) == ['Killed %s']
