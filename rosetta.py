@@ -629,7 +629,7 @@ def extract_files(files, out=print, olds={}):
           file=sys.stderr)
 
 def extract_file(filename, out, old=None):
-    pairs = extract(read_code(filename), filename, old and read_code(old))
+    pairs = extract(read_code(filename), filename, old and read_code(old), old)
 
     if pairs:
         out("    // FILE: %s" % filename)
@@ -760,7 +760,7 @@ def _seen_key(opt):
     return re.sub(r'<[^>]*>', lambda m: re.sub(r'\d+', '1', m.group()), opt)
 
 
-def candidates(code):
+def candidates(code, filename=None):
     """(opt, expr, code lines, context) of every string, no dedup or refs"""
     stream = TokenStream(code)
     context = ContextTracker(stream.clone())  # iterates independently
@@ -769,7 +769,7 @@ def candidates(code):
     for s in iter_strings(stream):
         debug(green('>>>>>'), s)
         context.update_to(stream.pos)
-        expr = extract_expr(stream, lines)
+        expr = extract_expr(stream, lines, filename)
         if expr is None:
             continue
 
@@ -786,12 +786,12 @@ def candidates(code):
         stream.chop()
 
 
-def extract(code, filename=None, old_code=None):
-    cands = list(candidates(code))
+def extract(code, filename=None, old_code=None, old_filename=None):
+    cands = list(candidates(code, filename))
     olds, ambiguous = {}, {}
     if old_code is not None:
         try:
-            olds, ambiguous = match_old(filename, cands, list(candidates(old_code)))
+            olds, ambiguous = match_old(filename, cands, list(candidates(old_code, old_filename)))
         except Exception:
             if OPTS["failfast"]:
                 raise
@@ -881,7 +881,7 @@ def _skeleton(code):
             if tok.op != 'comment']
 
 
-def extract_expr(stream, lines):
+def extract_expr(stream, lines, filename=None):
     prev_pos = stream.pos
     tok = stream.peek(0)
     debug('LINE to REWIND', lines[tok.n - 1])
@@ -920,7 +920,8 @@ def extract_expr(stream, lines):
         failed = False
     else:
         if failed:
-            error('FAILED TO PARSE around %s, line %d' % (str(tok), tok.n))
+            where = '%s:%d' % (filename, tok.n) if filename else 'line %d' % tok.n
+            error('FAILED TO PARSE around %s, %s' % (str(tok), where))
 
         # If we failed to parse then simply use string as is
         stream.pos = prev_pos
