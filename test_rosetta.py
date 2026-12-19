@@ -356,6 +356,11 @@ def test_lambda(capsys):
     assert list_en(code) == ['B', 'Hi there', 'Hi <_e.Name>']
     assert re.findall('FAILED TO PARSE', capsys.readouterr().err) == []
 
+@pytest.mark.xfail
+def test_concat_path():
+    code = 'local f = @() "scripts/enemies/" + (c ? "rf_lord" : "vampire");'
+    assert list_en(code) == []
+
 def test_in():
     code = 'local tpl = _kill.Fatality in fatalities ? fatalities[_kill.Fatality] : "Killed %s";'
     assert list_en(code) == ['Killed %s']
