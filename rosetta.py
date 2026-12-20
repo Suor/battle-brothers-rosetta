@@ -132,14 +132,15 @@ def main():
         print(extract_with_ref(args[0]), end='')
         return
 
-    if OPTS["old"]:
-        files, olds = mod_files(args[0]), mod_files(OPTS["old"])
-        if diff := sorted(files.keys() ^ olds.keys()):
-            exit("Different .nut files, are these the same mod version?\n  " + "\n  ".join(diff))
-        extract_files([(f, inner) for inner, f in files.items()], olds=olds)
-        return
+    files = nut_files(args)
 
-    extract_files(nut_files(args))
+    olds = {}
+    if OPTS["old"]:
+        olds = {inner: f for f, inner in nut_files([OPTS["old"]])}
+        if diff := sorted({inner for _, inner in files} ^ olds.keys()):
+            exit("Different .nut files, are these the same mod version?\n  " + "\n  ".join(diff))
+
+    extract_files(files, olds=olds)
 
 
 def exit(message):
@@ -528,21 +529,21 @@ def mod_path(path):
     return zipfile.Path(path) if path.suffix == '.zip' else path
 
 def nut_files(paths):
-    """(file, its path within what was given): FILES_SKIP_RE looks at that, not at dirs above it"""
+    """(file, its path within what was given), skipped ones left out: FILES_SKIP_RE looks at
+    that path, not at dirs above it"""
     files = []
     for path in map(mod_path, paths):
         if path.is_dir():
             found = sorted(path.glob("**/*.nut"), key=lambda f: PurePosixPath(str(f)))
-            files += [(f, str(f)[len(str(path)):].lstrip('/')) for f in found]
+            found = [(f, str(f)[len(str(path)):].lstrip('/')) for f in found]
         else:
-            files.append((path, path.name))
+            found = [(path, path.name)]
+        for f, inner in found:
+            if not FILES_SKIP_RE.search(inner):
+                files.append((f, inner))
+            elif not OPTS["quiet"]:
+                print(yellow("SKIPPING: %s" % f), file=sys.stderr)
     return files
-
-def mod_files(path):
-    """{path within the mod: file} of a mod root"""
-    if not (mod_path(path) / "scripts").is_dir():
-        exit("No scripts/ in %s, point at the mod root" % path)
-    return {inner: f for f, inner in nut_files([path]) if not FILES_SKIP_RE.search(inner)}
 
 def extract_with_ref(path):
     pieces = []
@@ -598,24 +599,15 @@ def _ref_header(version):
                   lambda m: m.group(1) + m.group(2) + version + m.group(2), header, count=1)
 
 def extract_files(files, out=print, olds={}):
-    count, skipped = 0, 0
     out(NUT_HEADER.format(**OPTS))
 
     for subfile, inner in files:
-        if FILES_SKIP_RE.search(inner):
-            if not OPTS["quiet"]:
-                print(yellow("SKIPPING: %s" % subfile), file=sys.stderr)
-            skipped += 1
-            continue
-
         if not OPTS["quiet"]:
             print(yellow("FILE: %s" % subfile), file=sys.stderr)
         extract_file(subfile, out, olds.get(inner))
-        count += 1
 
     out(NUT_FOOTER)
-    print(green(f"Processed {count} files"
-        + (f", skipped {skipped}" if skipped else "")
+    print(green(f"Processed {len(files)} files"
         + (f", failed {len(FAILED_FILES)}" if FAILED_FILES else "")),
           file=sys.stderr)
 
