@@ -1131,7 +1131,7 @@ def list_context(code):
 
 def list_pairs(code):
     SEEN.clear()
-    return list(extract(list(candidates(code))))
+    return list(extract(candidates(code)))
 
 @pytest.fixture(autouse=False)
 def clear_ref():
@@ -1230,8 +1230,8 @@ def test_old_fills_by_context(monkeypatch):
         function d() { return ["Два", "Три"]; }
     ''')
     SEEN.clear()
-    cands = list(candidates(en))
-    match_old("a.nut", cands, list(candidates(old)))
+    cands = candidates(en)
+    match_old("a.nut", cands, candidates(old))
     assert "\n".join(map(_format, extract(cands))) == indent(dedent('''\
         // The translated mod has other code here, check this pair
         {

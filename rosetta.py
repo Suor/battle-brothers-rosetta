@@ -598,7 +598,7 @@ def _ref_header(version):
                   lambda m: m.group(1) + m.group(2) + version + m.group(2), header, count=1)
 
 def extract_files(files, out=print, olds={}):
-    count, skipped, failed = 0, 0, 0
+    count, skipped = 0, 0
     out(NUT_HEADER.format(**OPTS))
 
     for subfile, inner in files:
@@ -610,35 +610,19 @@ def extract_files(files, out=print, olds={}):
 
         if not OPTS["quiet"]:
             print(yellow("FILE: %s" % subfile), file=sys.stderr)
-        try:
-            extract_file(subfile, out, olds.get(inner))
-        except Exception as e:
-            if OPTS["failfast"]:
-                raise
-            import traceback
-            warn(traceback.format_exc())
-            FAILED_FILES.append(subfile)
-            failed += 1
-
+        extract_file(subfile, out, olds.get(inner))
         count += 1
 
     out(NUT_FOOTER)
     print(green(f"Processed {count} files"
         + (f", skipped {skipped}" if skipped else "")
-        + (f", failed {failed}" if failed else "")),
+        + (f", failed {len(FAILED_FILES)}" if FAILED_FILES else "")),
           file=sys.stderr)
 
 def extract_file(filename, out, old=None):
-    cands = list(candidates(read_code(filename), filename))
+    cands = candidates(read_code(filename), filename)
     if old:
-        try:
-            match_old(filename, cands, list(candidates(read_code(old), old)))
-        except Exception:
-            if OPTS["failfast"]:
-                raise
-            import traceback
-            warn(traceback.format_exc()
-                 + "old: %s: its translated copy failed, strings left untranslated" % filename)
+        match_old(filename, cands, candidates(read_code(old), old))
     pairs = extract(cands)
 
     if pairs:
@@ -772,6 +756,19 @@ def _seen_key(opt):
 
 def candidates(code, filename=None):
     """(opt, expr, code lines, context, old) of every string, no dedup or refs"""
+    cands = []
+    try:
+        cands.extend(_candidates(code, filename))
+    except Exception:
+        if OPTS["failfast"]:
+            raise
+        import traceback
+        warn(traceback.format_exc() + "%s: failed to parse, strings past the failure are lost"
+             % filename)
+        FAILED_FILES.append(filename)
+    return cands
+
+def _candidates(code, filename):
     stream = TokenStream(code)
     context = ContextTracker(stream.clone())  # iterates independently
     lines = code.splitlines()
