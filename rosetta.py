@@ -629,7 +629,17 @@ def extract_files(files, out=print, olds={}):
           file=sys.stderr)
 
 def extract_file(filename, out, old=None):
-    pairs = extract(read_code(filename), filename, old and read_code(old), old)
+    cands = list(candidates(read_code(filename), filename))
+    if old:
+        try:
+            match_old(filename, cands, list(candidates(read_code(old), old)))
+        except Exception:
+            if OPTS["failfast"]:
+                raise
+            import traceback
+            warn(traceback.format_exc()
+                 + "old: %s: its translated copy failed, strings left untranslated" % filename)
+    pairs = extract(cands)
 
     if pairs:
         out("    // FILE: %s" % filename)
@@ -761,7 +771,7 @@ def _seen_key(opt):
 
 
 def candidates(code, filename=None):
-    """(opt, expr, code lines, context) of every string, no dedup or refs"""
+    """(opt, expr, code lines, context, old) of every string, no dedup or refs"""
     stream = TokenStream(code)
     context = ContextTracker(stream.clone())  # iterates independently
     lines = code.splitlines()
@@ -781,27 +791,16 @@ def candidates(code, filename=None):
             # A single token expr leaves the stream on it, so peek(-1) points before its line
             # Nothing before it when the previous string ends right there, as in an array without commas
             code = lines[expr.n - 1:max(expr.n, stream.peek(-1).n or expr.n)]
-            yield str_opt(opt), expr, code, context.get_context()
+            yield str_opt(opt), expr, code, context.get_context(), {}
 
         stream.chop()
 
 
-def extract(code, filename=None, old_code=None, old_filename=None):
-    cands = list(candidates(code, filename))
-    olds, ambiguous = {}, {}
-    if old_code is not None:
-        try:
-            olds, ambiguous = match_old(filename, cands, list(candidates(old_code, old_filename)))
-        except Exception:
-            if OPTS["failfast"]:
-                raise
-            import traceback
-            warn(traceback.format_exc()
-                 + "old: %s: its translated copy failed, strings left untranslated" % filename)
+def extract(cands):
     lang = OPTS["lang"]
     out, out_contexts = [], []
 
-    for i, (opt, expr, code, context) in enumerate(cands):
+    for opt, expr, code, context, old in cands:
         seen_key = _seen_key(opt)
         if seen_key in SEEN: continue
         SEEN.add(seen_key)
@@ -826,9 +825,9 @@ def extract(code, filename=None, old_code=None, old_filename=None):
         # TODO: better expr detection
         pair = {"mode": "pattern"} if expr.op != 'str' and '<' in opt or '%s' in opt else {}
         pair |= {"en": opt, lang: ''}
-        if i in olds:
-            pair[lang], code_differs = olds[i]
-            if code_differs:
+        if "translation" in old:
+            pair[lang] = old["translation"]
+            if old["code_differs"]:
                 out.append("    // The translated mod has other code here, check this pair")
                 out_contexts.append(None)
         if code:
@@ -842,6 +841,7 @@ def extract(code, filename=None, old_code=None, old_filename=None):
 
     # TODO: Rosetta translates a string the same everywhere, so a context translated differently
     #       needs ids or tags (docs/tags-plan.md) to keep its strings apart
+    ambiguous = {c[3]: c[4]["ambiguous"] for c in cands if "ambiguous" in c[4]}
     for context, old_opts in ambiguous.items():
         last = max((j for j, c in enumerate(out_contexts) if c == context), default=None)
         if last is not None:
@@ -854,27 +854,27 @@ def extract(code, filename=None, old_code=None, old_filename=None):
 
 
 def match_old(filename, cands, old_cands):
-    """{cand index: (old translation, code differs)}, {context: old strings} where counts differ"""
+    """Fills old of cands: translation and code_differs, or ambiguous where counts differ"""
     groups, old_groups = defaultdict(list), defaultdict(list)
     for i, cand in enumerate(cands):
         groups[cand[3]].append(i)
     for cand in old_cands:
         old_groups[cand[3]].append(cand)
 
-    olds, ambiguous = {}, {}
     for context, idxs in groups.items():
         old_group = old_groups.get(context, [])
         if len(idxs) == len(old_group):
-            for i, (old_opt, _, old_code, _) in zip(idxs, old_group):
-                opt, _, code, _ = cands[i]
-                olds[i] = ('' if old_opt == opt else old_opt), _skeleton(code) != _skeleton(old_code)
+            for i, (old_opt, _, old_code, _, _) in zip(idxs, old_group):
+                opt, _, code, _, old = cands[i]
+                old |= {"translation": '' if old_opt == opt else old_opt,
+                        "code_differs": _skeleton(code) != _skeleton(old_code)}
             continue
         if not OPTS["quiet"]:
             warn("old: %s %s: %d original strings, %d old strings"
                  % (filename, context or '<top>', len(idxs), len(old_group)))
         if old_group:
-            ambiguous[context] = [o[0] for o in old_group]
-    return olds, ambiguous
+            for i in idxs:
+                cands[i][4]["ambiguous"] = [o[0] for o in old_group]
 
 def _skeleton(code):
     return [tok.val if tok.op != 'str' else '""' for tok in iter_tokens('\n'.join(code))

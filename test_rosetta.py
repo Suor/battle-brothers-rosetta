@@ -5,7 +5,8 @@ from textwrap import dedent, indent
 
 import sys
 import pytest
-from rosetta import extract, load_ref, run_check, check, OPTS, FAILED_FILES, \
+from rosetta import extract, candidates, match_old, load_ref, run_check, check, OPTS, \
+    FAILED_FILES, \
     SEEN, REF_PAIRS, REF_RULES, CODE_RULES, REF_BLOCKS, KNOWN_WORDS, _refresh_code, \
     BROKEN, _dup_captures, _bad_pattern_captures, \
     REF_CONDS, REF_ALL_BLOCKS, REF_INFO, OUT_OF_RANGE_BLOCKS, detect_version, version_matches, \
@@ -1130,7 +1131,7 @@ def list_context(code):
 
 def list_pairs(code):
     SEEN.clear()
-    return list(extract(code))
+    return list(extract(list(candidates(code))))
 
 @pytest.fixture(autouse=False)
 def clear_ref():
@@ -1229,7 +1230,9 @@ def test_old_fills_by_context(monkeypatch):
         function d() { return ["Два", "Три"]; }
     ''')
     SEEN.clear()
-    assert "\n".join(map(_format, extract(en, "a.nut", old))) == indent(dedent('''\
+    cands = list(candidates(en))
+    match_old("a.nut", cands, list(candidates(old)))
+    assert "\n".join(map(_format, extract(cands))) == indent(dedent('''\
         // The translated mod has other code here, check this pair
         {
             // this.m.Title = "Hi" + " there";
