@@ -520,7 +520,7 @@ def _iter_keys(s):
 FAILED_FILES = []  # sources that failed to extract, a check over them is incomplete
 
 FILES_SKIP_RE = re.compile(
-    r'(\b|_)(rosetta(\w+)?|mocks|test|hack_msu)(\b|[_.-])|(?:^|[/\\])(!!redirect|~~finalize)')
+    r'(\b|_)(rosetta(\w+)?|mocks|test|hack_msu)(\b|[_.-])|(?:^|[/\\])(!!redirect|~~finalize|tales[/\\])')
 
 def mod_path(path):
     path = Path(path)
