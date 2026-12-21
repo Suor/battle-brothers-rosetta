@@ -180,6 +180,12 @@ mod.queue(">mod_msu", function () {
     // Party labels on the world map: updateStrength() concats getName() with " (4)"
     mod.hook("scripts/entity/world/world_entity", function (q) {
         q.getName = makeGetter("Name");
+        // The русификатор lists a lone enemy as " " + its name, which no pair matches
+        q.getTroopComposition = @(__original) function () {
+            local ret = __original();
+            foreach (e in ret) e.text = lstrip(e.text);
+            return ret;
+        }
     })
     mod.hookTree("scripts/items/item", function (q) {
         q.getName = makeGetter("Name");
