@@ -41,6 +41,7 @@ Options:
 # TODO: mod/file specific includes, i.e.:
 #       - legends/**/trait_defs.nut Const = ....
 from collections import defaultdict, namedtuple
+from difflib import get_close_matches
 from itertools import count, groupby
 from pathlib import Path, PurePosixPath
 import ast
@@ -294,6 +295,10 @@ _RU_GLYPHS = re.compile('[^\n\x20-\x7e\xa0-\xac\xae-\xb4\xb6-\xbe\u02c6\u02dc\u0
                         '\u2013\u2014\u2018-\u201a\u201c-\u201e\u2022\u2026\u2039\u203a\u2122]')
 _TRANSLATION_RE = re.compile(r'^\s*(?!en\b)\w\w\s*=\s*"((?:[^"\\]|\\.)*)"', re.MULTILINE)
 
+_NS_RE = re.compile(r'(?:^|[{,])\s*ns\s*=\s*"([^"]*)"', re.MULTILINE)
+def _ns_names(text):
+    return [ns.lstrip("+") for val in _NS_RE.findall(text) for ns in val.split()]
+
 _CAPTURE_RE = re.compile(r'<(\w+):\w+>')
 def _dup_captures(en):
     names = _CAPTURE_RE.findall(en)
@@ -321,6 +326,9 @@ def load_ref(ref_file, silent=False):
             REF_INFO["text"] = text
             if version := re_find(r'\bmod\s*=\s*\{[^}]*\bversion\s*=\s*"?([\d.]+)', text):
                 REF_INFO["version"] = version
+        # The namespaces known from the def, to tell a misspelled one in a pair
+        head = text.partition("local pairs")[0]
+        known_ns = ["vanilla", *_ns_names(head), *re.findall(r'\bid\s*=\s*"([^"]+)"', head)]
         conds = _cond_regions(text)
         block, en, code, meat = '', None, [], False
         level = 0
@@ -339,6 +347,10 @@ def load_ref(ref_file, silent=False):
                     if not silent and OPTS["lang"] == "ru":
                         for ch in dict.fromkeys(_RU_GLYPHS.findall("".join(_TRANSLATION_RE.findall(block)))):
                             BROKEN[f"{ch!r} has no glyph in the game's font, it shows as a box"].append(block)
+                    for ns in [] if silent else _ns_names(block):
+                        close = get_close_matches(ns, known_ns, 1, 0.85)
+                        if close and ns not in known_ns:
+                            BROKEN[f"namespace {ns!r}, is it {close[0]!r}?"].append(block)
                     pair = '' if silent else block
                     if en and not silent:
                         REF_ALL_BLOCKS[en] = block

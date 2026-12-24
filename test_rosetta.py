@@ -616,6 +616,25 @@ def test_load_ref_ru_font_chars_not_flagged(clear_ref):
     assert BROKEN == {}
 
 
+def test_load_ref_misspelled_ns(clear_ref):
+    ref = lambda ns: io.StringIO(dedent(f'''\
+        local rosetta = {{
+            mod = {{id = "mod_example", version = "1.0.0"}}
+            ns = "+mod_legends"
+        }}
+        local pairs = [
+            {{en = "Bats", ns = "{ns}", fgen = "мышей"}}
+        ]
+    '''))
+    for ns in ["+vanilla", "mod_example +mod_legends", "+mod_reforged"]:
+        load_ref(ref(ns))
+        assert BROKEN == {}
+        REF_BLOCKS.clear()
+
+    load_ref(ref("+vanila +mod_legneds"))
+    assert list(BROKEN) == ["namespace 'vanila', is it 'vanilla'?",
+                            "namespace 'mod_legneds', is it 'mod_legends'?"]
+
 def test_load_ref_other_lang_glyphs_not_checked(clear_ref):
     OPTS["lang"] = "es"
     try:
