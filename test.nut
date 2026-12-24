@@ -528,6 +528,25 @@ setup([
 ])
 assertTr("Was stunned 2 times, swallowed 5 times", "Был оглушён 2 раза, проглочен 5 раз")
 
+// <x:t?> leaves the capture as is when there is no translation, where :t fails the rule
+setup([
+    {mode = "pattern", en = "<who:str>'s <part:str> is hit", ru = "<part:t?> (<who>): попадание"}
+    {mode = "pattern", en = "Lost the <item:str>", ru = "Потерян предмет: <item:t>"}
+    {en = "head", ru = "голова"}
+])
+assertEq(["Bob's head is hit" "Bob's Кольчуга is hit" "Bob's Mail Shirt is hit"
+          "Lost the Mail Shirt"].map(@(s) def.translate(s)),
+         ["голова (Bob): попадание" "Кольчуга (Bob): попадание" "Mail Shirt (Bob): попадание"
+          "Lost the Mail Shirt"]);
+
+// Only :t may be lax
+try {
+    setup({mode = "pattern", en = "<adj:word> Lair", ru = "<adj:fn?> логово"});
+    throw "no error";
+} catch (err) {
+    assert(Str.startswith(err, "Only :t may have '?', not ':fn?'"));
+}
+
 // Forms: <x:fn> picks a pair's fn, a rule sees only the forms of its own mod,
 // a pair with forms only doesn't translate the string itself
 setup([

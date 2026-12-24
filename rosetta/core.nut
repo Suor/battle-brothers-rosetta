@@ -238,7 +238,7 @@ Table.extend(def, {
     }
 
     patternRe = regexp(@"([^<]+)|<(\w+):(\w+)>")
-    replacePartRe = regexp(@"[^<]+|<\w+(?::\w+)?>")
+    replacePartRe = regexp(@"[^<]+|<\w+(?::\w+\??)?>")
     subRes = (function () {
         local open = @"\[[^\]]+\]", close = @"\[/[^\]]+\]";
         local res = {
@@ -312,6 +312,10 @@ Table.extend(def, {
             foreach (p in val) {
                 if (typeof p == "table" && !(p.name in labels)) {
                     throw format("Label '%s' is in '%s' but not in 'en'", p.name, key) + RuleErr.pp(_rule);
+                }
+                if (typeof p != "table" || p.flags == null || p.flags == "t?") continue;
+                if (p.flags.find("?") != null) {
+                    throw format("Only :t may have '?', not ':%s'", p.flags) + RuleErr.pp(_rule);
                 }
             }
         }
@@ -426,7 +430,7 @@ Table.extend(def, {
                     ret += p;
                 } else {
                     local t = _matches[p.name];
-                    if (p.flags == "t") {
+                    if (p.flags == "t" || p.flags == "t?") {
                         local own = _findInNs(maps[active].nsStrs, _rule.ns, t);
                         if (own != null) {
                             ret += own;
@@ -435,7 +439,7 @@ Table.extend(def, {
                         // Rules retried on the same tail would redo its translation exponentially
                         if (!(t in _memo)) _memo[t] <- _translate(t, null, null, _memo);
                         local tt = _memo[t];
-                        if (tt == t && _isInteresting(t)) return null;
+                        if (tt == t && p.flags == "t" && _isInteresting(t)) return null;
                         Debug.log("not from its namespace " + t, _rule);
                         t = tt;
                     } else if (p.flags != null && p.flags[0] == 'f') {

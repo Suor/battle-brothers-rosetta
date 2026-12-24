@@ -125,6 +125,8 @@ The extractor generates placeholder syntax like `<positive(Greatly)>` or `<this.
 
 - **Without type** `<name>` — insert the captured value as-is
 - **With `:t`** `<name:t>` — insert the captured value after recursively translating it through Rosetta
+- **With `:t?`** `<name:t?>` — the same, but a value without a translation is inserted as-is, while
+  `:t` leaves the whole string untranslated then
 - **With a form** `<name:fn>` — insert a form of the captured value given by its pair, see Word forms below
 
 ### Common scenarios
@@ -196,6 +198,21 @@ The extractor generates placeholder syntax like `<positive(Greatly)>` or `<this.
     ru = "Нанят за <money><hire>."
 }
 ```
+
+**Capture that may come already translated** — use `:t?`. The game says "is hit" both
+of a body part, which is in English, and of an armor, whose name is translated by then, so `:t`
+finds nothing for it:
+
+```squirrel
+{
+    mode = "pattern"
+    en = "<actor:str_tag>'s <part:str> is hit for [b]<dmg:int>[/b] damage"
+    ru = "<actor>: <part:t?> получает [b]<dmg>[/b] урона"
+}
+```
+
+Use it only in a pattern with enough words of its own: `<cause:str> by <killer:str>` fits any line
+with "by", and `:t` is what keeps it from translating half of that line.
 
 **Pluralization** — use `plural` key pointing to the counter capture. Provide plural form keys specific to the target language (e.g. `n1`/`n2`/`n5` for Russian, `n1`/`n2` for Spanish — see language definitions in `rosetta/lang.nut` or search for `def.addLang(...)`):
 
