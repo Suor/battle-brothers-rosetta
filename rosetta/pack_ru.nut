@@ -145,5 +145,37 @@ local pairs = [
         en = "All damage inflicted is increased by <bonus:val_tag> for any weapon used. What could stand before you now?"
         ru = "Весь наносимый урон увеличивается на <bonus> для любого оружия. Кто теперь устоит перед тобой?"
     }
+    // Const.Strings.EngageEnemyNumbers, the русификатор glues them to a group's plural.
+    // A mod gives its enemies' plurals ns = "+vanilla" and fgen = "железных стражей"
+    {
+        mode = "pattern"
+        ns = "vanilla"
+        en = "Несколько <name:str>"
+        ru = "Несколько <name:fgen>"
+    }
+    {
+        mode = "pattern"
+        ns = "vanilla"
+        en = "Немного <name:str>"
+        ru = "Немного <name:fgen>"
+    }
+    {
+        mode = "pattern"
+        ns = "vanilla"
+        en = "Много <name:str>"
+        ru = "Много <name:fgen>"
+    }
+    {
+        mode = "pattern"
+        ns = "vanilla"
+        en = "Очень много <name:str>"
+        ru = "Очень много <name:fgen>"
+    }
+    {
+        mode = "pattern"
+        ns = "vanilla"
+        en = "Орда <name:str>"
+        ru = "Орда <name:fgen>"
+    }
 ]
 def.add(rosetta, pairs);
