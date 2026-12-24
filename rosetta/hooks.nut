@@ -99,6 +99,17 @@ mod.queue(">mod_msu", function () {
         }
     })
 
+    // The dialog before a battle, world_state glues its enemies' names and passes them to js.
+    // The русификатор puts a space before a lone enemy, which no pair has
+    mod.hook("scripts/ui/screens/world/world_combat_dialog", function (q) {
+        q.show = @(__original) function (_entities, _allyBanners, _enemyBanners, _allowDisengage,
+                _allowFormationPicking, _text, _image, _disengageText = "Cancel") {
+            foreach (e in _entities) e.Name = _(lstrip(e.Name));
+            return __original(_entities, _allyBanners, _enemyBanners, _allowDisengage,
+                _allowFormationPicking, _(_text), _image, _(_disengageText));
+        }
+    })
+
     // Combat result screen, its texts are composed in tactical_state and go straight to js
     mod.hook("scripts/ui/screens/tactical/tactical_combat_result_screen", function (q) {
         q.onQueryCombatInformation = @(__original) function () {
