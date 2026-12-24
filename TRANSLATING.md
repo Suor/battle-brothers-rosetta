@@ -296,7 +296,10 @@ Signs that a string bypasses interception:
 - Passed to a custom/modded method that stores it and later sends it to JS
 - Stored in flags, serialized data, or custom UI data structures
 
-If you don't have access or can't modify game code then contact Rosetta author to add a new hook.
+If you can't modify the mod's code, add a hook. Where it goes depends on who shows the string:
+- the game or a framework many mods use, like MSU, Modern Hooks or Nested Tooltips: in Rosetta,
+  contact its author
+- the mod's own screen: in the translation mod, next to the pairs
 
 ## Step 6: Handle Strings NOT Worth Translating
 
