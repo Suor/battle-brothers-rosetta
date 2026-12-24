@@ -546,6 +546,68 @@ assertTr("Grim Hollow", "Grim Hollow");
 def.add(modT, [{en = "Grim", fn = "Хмурое"}]);
 assertEq(["Grim Hollow" "Grim Lair"].map(@(s) def.translate(s)), ["Хмурое дупло" "Мрачное логово"]);
 
+// Namespaces: a rule looks its captures up in its own ones first, :t then goes to all the pairs,
+// forms don't
+::Hooks.register("mod_u", "1.0.0", "U");
+local modU = {mod = {id = "mod_u", version = "1.0.0"}, lang = "ru"};
+local function with(_def, _ns) {
+    local ret = clone _def;
+    ret.ns <- _ns;
+    return ret;
+}
+local caveT = {mode = "pattern", en = "Cave of <who:str>", ru = "Пещера: <who:t>"};
+local caveF = {mode = "pattern", en = "Den of <who:str>", ru = "Логово <who:fgen>"};
+local all = @(...) vargv.map(@(s) def.translate(s));
+
+// The mod's own translation wins over the one added last
+def.maps = {};
+def.add(modT, [caveT, {en = "Wurm", ru = "Змей"}]);
+def.add(modU, [{en = "Wurm", ru = "Червь"}, {en = "Bear", ru = "Медведь"}]);
+assertEq(all("Wurm", "Cave of Wurm", "Cave of Bear"), ["Червь", "Пещера: Змей", "Пещера: Медведь"]);
+
+// Its own pair translating to itself is a translation
+def.maps = {};
+def.add(modT, [caveT, {en = "Davkul", ru = "Davkul"}]);
+assertEq(all("Cave of Davkul", "Cave of Gilder"), ["Пещера: Davkul", "Cave of Gilder"]);
+
+// "+ns" adds a pair to a namespace, its owner's pairs come first there
+def.maps = {};
+def.add(modU, [{en = "Wurms", ns = "+mod_t", fgen = "червей"}, {en = "Bears", fgen = "медведей"},
+               {en = "Bats", ns = "+mod_t", fgen = "мышей"}]);
+def.add(modT, [caveF, {en = "Wurms", fgen = "змеев"}]);
+def.add(modU, [{en = "Wurms", ns = "+mod_t", fgen = "червяков"}]);
+assertEq(all("Den of Wurms", "Den of Bats", "Den of Bears"),
+         ["Логово змеев", "Логово мышей", "Den of Bears"]);
+
+// The pair stays in its own mod too
+def.add(modU, [{mode = "pattern", en = "Nest of <who:str>", ru = "Гнездо <who:fgen>"}]);
+assertEq(all("Nest of Bats", "Nest of Bears"), ["Гнездо мышей", "Гнездо медведей"]);
+
+// "ns" without a plus replaces the mod's own namespace
+def.maps = {};
+def.add(modT, [caveF]);
+def.add(modU, [{en = "Bats", ns = "mod_t", fgen = "мышей"}
+               {mode = "pattern", en = "Nest of <who:str>", ru = "Гнездо <who:fgen>"}]);
+assertEq(all("Den of Bats", "Nest of Bats"), ["Логово мышей", "Nest of Bats"]);
+
+// The def's ns goes for all its pairs: a shared one, or an extension working both ways
+def.maps = {};
+def.add(with(modT, "pack"), [caveF, {en = "Bats", fgen = "мышей"}]);
+def.add(with(modU, "pack"), [{en = "Wurms", fgen = "змеев"}
+                             {mode = "pattern", en = "Nest of <who:str>", ru = "Гнездо <who:fgen>"}]);
+assertEq(all("Den of Wurms", "Nest of Bats"), ["Логово змеев", "Гнездо мышей"]);
+def.maps = {};
+def.add(modT, [caveF, {en = "Bats", fgen = "мышей"}]);
+def.add(with(modU, "+mod_t"), [{en = "Wurms", fgen = "змеев"}
+                               {mode = "pattern", en = "Nest of <who:str>", ru = "Гнездо <who:fgen>"}]);
+assertEq(all("Den of Wurms", "Nest of Bats"), ["Логово змеев", "Гнездо мышей"]);
+
+// Several at once, a pair's pluses go atop the def's ns
+def.maps = {};
+def.add(with(modU, "pack"), [{en = "Bats", ns = "+mod_t +mod_x", fgen = "мышей"}]);
+local bats = {Bats = {fgen = "мышей"}};
+assertEq(def.maps.ru.forms, {pack = bats, ["+mod_t"] = bats, ["+mod_x"] = bats});
+
 // The language's own key is not a form
 def.maps = {};
 ::Rosetta.addLang("fr", {detect = @() false});

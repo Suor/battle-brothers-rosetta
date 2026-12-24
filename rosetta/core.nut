@@ -51,25 +51,32 @@ Table.extend(def, {
         if (!(lang in langs))
             throw "Please register your language with ::Rosetta.addLang(" + lang + ", ...) first";
 
-        if (!(lang in maps)) maps[lang] <- {strs = {}, ids = {}, rules = {}, forms = {}};
+        if (!(lang in maps)) {
+            // nsStrs and forms are by namespace, "+ns" holds what others add to ns
+            maps[lang] <- {strs = {}, ids = {}, rules = {}, nsStrs = {}, forms = {}};
+        }
         local strs = maps[lang].strs, ids = maps[lang].ids, rules = maps[lang].rules;
-        local forms = maps[lang].forms;
-        if (!(mod.id in forms)) forms[mod.id] <- {};
+        local nsStrs = maps[lang].nsStrs, forms = maps[lang].forms;
+        local defNs = _parseNs(Table.get(_def, "ns", ""), [mod.id]);
         foreach (pair in _pairs) {
             if (!validatePair(lang, pair)) continue;
 
+            local ns = _parseNs(Table.get(pair, "ns", ""), defNs);
             local mode = Table.get(pair, "mode", "str");
             if (mode == "pattern" || "plural" in pair || "split" in pair) {
                 local key = _ruleKey(pair.en);
                 if (!(key in rules)) rules[key] <- [];
-                rules[key].push(makeRule(lang, pair, mod.id));
+                rules[key].push(makeRule(lang, pair, ns));
             } else {
-                // Forms are seen only by the rules of the same mod, so each mod names them as it likes
+                // Forms are seen only within a namespace, so each names them as it likes
                 local f = formsOf(lang, pair);
-                if ("en" in pair && f.len() > 0) forms[mod.id][pair.en] <- f;
+                if ("en" in pair && f.len() > 0) _addToNs(forms, ns, pair.en, f);
                 if (!(lang in pair)) continue; // A forms only pair doesn't translate the string itself
                 if ("id" in pair) ids[pair.id] <- pair[lang];
-                if ("en" in pair) strs[pair.en] <- pair[lang];
+                if ("en" in pair) {
+                    strs[pair.en] <- pair[lang];
+                    _addToNs(nsStrs, ns, pair.en, pair[lang]);
+                }
             }
         }
 
@@ -83,6 +90,27 @@ Table.extend(def, {
                 Stats.log("most used keys", ruleCounts, {filter = @(k, v) k == "" || v >= limit});
             }
         }
+    }
+    // "+a +b" adds to the _base namespaces, "a" replaces them
+    function _parseNs(_str, _base) {
+        local ret = split(_str, " ");
+        foreach (ns in ret) if (ns[0] != '+') return ret;
+        return Array.concat(_base, ret);
+    }
+    function _addToNs(_map, _ns, _en, _val) {
+        foreach (ns in _ns) {
+            if (!(ns in _map)) _map[ns] <- {};
+            _map[ns][_en] <- _val;
+        }
+    }
+    function _findInNs(_map, _ns, _en, _form = null) {
+        foreach (ns in _ns) {
+            if (!(ns in _map) || !(_en in _map[ns])) continue;
+            local val = _map[ns][_en];
+            if (_form == null) return val;
+            if (_form in val) return val[_form];
+        }
+        return null;
     }
     function addPending() {
         local list = pending;
@@ -216,13 +244,18 @@ Table.extend(def, {
     function formsOf(_lang, _pair) {
         return Table.filter(_pair, @(k, _) k[0] == 'f' && k != _lang);
     }
-    function makeRule(_lang, _pair, _modId) {
+    function makeRule(_lang, _pair, _ns) {
         local rule = clone _pair;
-        rule.modId <- _modId;
+        rule.ns <- [];
+        // The namespace owner's pairs go before the ones others add to it
+        foreach (ns in _ns) {
+            local name = ns[0] == '+' ? ns.slice(1) : ns;
+            rule.ns.extend([name, "+" + name]);
+        }
         rule.parts <- parsePattern(_pair.en);
         // Q: maybe still need original string outs for debugging?
         foreach (key, val in _pair) {
-            if (key == _lang || key.len() == 2 && key[0] == 'n')
+            if (key == _lang || key.len() == 2 && key[0] == 'n' && key != "ns")
                 rule[key] <- parseReplacement(val);
         }
         validateRule(_lang, rule);
@@ -265,7 +298,8 @@ Table.extend(def, {
         }
 
         foreach (key, val in _rule) {
-            if (!(key == _lang || key[0] == 'n' && key.len() == 2)) continue; // output keys
+            local isN = key.len() == 2 && key[0] == 'n' && key != "ns";
+            if (key != _lang && !isN) continue; // output keys
             foreach (p in val) {
                 if (typeof p == "table" && !(p.name in labels)) {
                     throw format("Label '%s' is in '%s' but not in 'en'", p.name, key) + RuleErr.pp(_rule);
@@ -384,15 +418,20 @@ Table.extend(def, {
                 } else {
                     local t = _matches[p.name];
                     if (p.flags == "t") {
+                        local own = _findInNs(maps[active].nsStrs, _rule.ns, t);
+                        if (own != null) {
+                            ret += own;
+                            continue;
+                        }
                         // Rules retried on the same tail would redo its translation exponentially
                         if (!(t in _memo)) _memo[t] <- _translate(t, null, null, _memo);
                         local tt = _memo[t];
                         if (tt == t && _isInteresting(t)) return null;
+                        Debug.log("not from its namespace " + t, _rule);
                         t = tt;
                     } else if (p.flags != null && p.flags[0] == 'f') {
-                        local forms = maps[active].forms[_rule.modId];
-                        if (!(t in forms) || !(p.flags in forms[t])) return null;
-                        t = forms[t][p.flags];
+                        t = _findInNs(maps[active].forms, _rule.ns, t, p.flags);
+                        if (t == null) return null;
                     }
                     ret += t;
                 }

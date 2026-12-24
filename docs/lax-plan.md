@@ -24,11 +24,12 @@ Ideas for the future, nothing decided: a lax `:t` and scoping lookups to the mod
 ## Decisions
 
 - Lax is a separate flag, not a modifier of `:t`: `<x:lax>` or maybe `<x:t?>`. Meaning: translate if possible, otherwise keep the capture as is.
-- Forms stay strict and mod-scoped, so that no language needs a global list of forms to manage;
-  lax doesn't apply to them.
+- Forms stay strict and local to a namespace, so that no language needs a global list of forms to
+  manage; lax doesn't apply to them.
+- `:t` looks in its pattern's namespaces first, then in all the pairs: strict would turn lines that
+  other packs rely on back to English. A namespace is the mod's id or `ns`. Lax should do the same.
 
 ## Open questions
 
 - Q1. Syntax: `:lax` or `:t?`. With `?`, `<x:fn?>` either is an error or needs a meaning (base translation or raw capture).
-- Q2. Scope of `:t`/lax lookups: global, own mod only, or own mod plus declared "friend" mods (a base pack like `base_es` is one). Do other Spanish mods use Rosetta at all?
 - Q3. Loosely anchored rules: maybe just a `rosetta -c` warning. A candidate condition: the literal part of `en` without captures is a single short word or nothing, and no capture uses strict `:t`. Needs a threshold and a way to silence it per rule. Overlaps with [#13](https://github.com/Suor/battle-brothers-rosetta/issues/13).

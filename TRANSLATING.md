@@ -221,13 +221,33 @@ pair extra keys starting with `f`, named as you like, and pick one by `<name:f..
 }
 ```
 
-A pattern sees only the forms of its own mod's pairs. If the captured word has no such form,
-the pattern doesn't apply. A pair with forms but no `ru` only gives forms, the word alone
-stays untranslated.
+A pattern sees only the forms of its own mod's pairs, see Namespaces for sharing them. If the
+captured word has no such form, the pattern doesn't apply. A pair with forms but no `ru` only
+gives forms, the word alone stays untranslated.
 
 Forms are local on purpose: there is no language-wide list of them to agree on and maintain,
 name the ones your mod needs. `ru` is seen by all mods, so a translation that fits only inside
 your pattern goes in a form, not in `ru`.
+
+**Namespaces** — a pattern looks up what it captured in its own namespaces first. `:t` then
+goes on to the pairs of all the mods, forms don't. The namespace is the `mod.id` of the def
+unless `ns` says otherwise, for a single pair or, in the def, for all of them:
+
+- `ns = "+vanilla"` adds the pair to one more namespace, several go with spaces: `"+a +b"`.
+  Pairs added this way never override those of the namespace's own.
+- `ns = "my_pack"` replaces the default one. The same `ns` in several defs makes them share
+  their words, as for a pack translating many mods.
+
+The game itself is `vanilla`. This is how a mod's words get into someone else's pattern, e.g.
+Rosetta has "Несколько <name:fgen>" in `vanilla` for a group of enemies, and a mod adding some
+gives it their forms:
+
+```squirrel
+{en = "Ironguards", ru = "Железные стражи", ns = "+vanilla", fgen = "железных стражей"}
+```
+
+A pattern has namespaces too: with `ns = "+mod_x"` it sees the words of `mod_x`. `ns` matters
+only for captures, a whole string is translated by the pair added last, whatever its `ns`.
 
 **Anchor a pattern on a real word** — Rosetta looks a pattern up by a word outside its
 captures. One without such a word is tried on every untranslated string and floods the log
