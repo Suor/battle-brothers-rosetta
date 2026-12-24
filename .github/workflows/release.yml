@@ -1,0 +1,23 @@
+name: Release
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take the notes from CHANGELOG
+        run: |
+          awk -v tag="$TAG" '$0 == tag {on = 1; next} /^[0-9]/ {on = 0} on' CHANGELOG > notes.md
+          grep -q . notes.md || { echo "No $TAG in CHANGELOG"; exit 1; }
+      - name: Build the zip
+        run: |
+          touch .env  # Makefile includes it
+          make -o test zip  # tests need squirrel and stdlib
+      - run: gh release create "$TAG" "mod_rosetta_$TAG.zip" --verify-tag -t "$TAG" -F notes.md
