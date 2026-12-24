@@ -54,6 +54,7 @@ mod.queue(">mod_msu", function () {
     local msd = ::MSU.System.Registry.ModSourceDomain, upd = def.Updates;
     def.msu.Registry.addModSource(msd.NexusMods, upd.nexus);
     def.msu.Registry.addModSource(msd.GitHub, upd.github);
+    def.msu.Registry.setUpdateSource(msd.GitHub);
 
     // This fixes MSU.isWeaponType() for russian language, which fixes some skills dependent on it,
     // i.e. many Reforged perks.
