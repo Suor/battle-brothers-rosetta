@@ -225,6 +225,10 @@ A pattern sees only the forms of its own mod's pairs. If the captured word has n
 the pattern doesn't apply. A pair with forms but no `ru` only gives forms, the word alone
 stays untranslated.
 
+Forms are local on purpose: there is no language-wide list of them to agree on and maintain,
+name the ones your mod needs. `ru` is seen by all mods, so a translation that fits only inside
+your pattern goes in a form, not in `ru`.
+
 **Anchor a pattern on a real word** — Rosetta looks a pattern up by a word outside its
 captures. One without such a word is tried on every untranslated string and floods the log
 with "partial fail"; stop words, markup and bits glued to a capture, like `'s` in

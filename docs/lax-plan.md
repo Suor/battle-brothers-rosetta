@@ -24,7 +24,8 @@ Ideas for the future, nothing decided: a lax `:t` and scoping lookups to the mod
 ## Decisions
 
 - Lax is a separate flag, not a modifier of `:t`: `<x:lax>` or maybe `<x:t?>`. Meaning: translate if possible, otherwise keep the capture as is.
-- Forms stay strict and mod-scoped; lax doesn't apply to them.
+- Forms stay strict and mod-scoped, so that no language needs a global list of forms to manage;
+  lax doesn't apply to them.
 
 ## Open questions
 
