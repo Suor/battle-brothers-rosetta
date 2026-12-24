@@ -744,7 +744,8 @@ def test_check_partial_ignores_apostrophe_glued_to_capture(clear_ref):
     assert new_blocks == []
     assert partial_blocks == []
 
-def test_check_translatable_capture_pairs_not_unmatched(clear_ref):
+@pytest.mark.parametrize("flag", ["t", "t?"])
+def test_check_translatable_capture_pairs_not_unmatched(clear_ref, flag):
     """Name literals fed into a <name:t> capture are translated through their own pairs.
     Those pairs are used via the capture even though they're never extracted as standalone
     strings, so check() must not report them as UNMATCHED."""
@@ -754,10 +755,10 @@ def test_check_translatable_capture_pairs_not_unmatched(clear_ref):
             // this.m.Name = "New " + getName(["Hohenfeste", "Wolfenfeste"])
             mode = "pattern"
             en = "New <name:str>"
-            ru = "Новый <name:t>"
+            ru = "Новый <name:FLAG>"
         }
         { en = "Hohenfeste" ru = "Хоэнфесте" }
-        { en = "Wolfenfeste" ru = "Вольфенфесте" }''')
+        { en = "Wolfenfeste" ru = "Вольфенфесте" }''').replace("FLAG", flag)
     new_blocks, unmatched_blocks, partial_blocks = _check(code, ref)
     assert new_blocks == []
     assert unmatched_blocks == []

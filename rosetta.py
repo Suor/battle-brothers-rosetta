@@ -224,7 +224,7 @@ def check(*paths):
     # candidate literals (listed in the block's code-reference comment) are used through the
     # capture, even though those literals are never extracted as standalone strings.
     for b in collected:
-        if f'{lang} = ""' not in b and re.search(r'<[\w.]+:t>', b):
+        if f'{lang} = ""' not in b and re.search(r'<[\w.]+:t\??>', b):
             used_ens.update(_comment_strings(b))
     unmatched_blocks = [REF_BLOCKS[en] for en in set(REF_BLOCKS) - used_ens
                         if _cond_active(REF_CONDS.get(en), version)]
