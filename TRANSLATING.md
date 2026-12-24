@@ -250,7 +250,7 @@ your pattern goes in a form, not in `ru`.
 goes on to the pairs of all the mods, forms don't. The namespace is the `mod.id` of the def
 unless `ns` says otherwise, for a single pair or, in the def, for all of them:
 
-- `ns = "+vanilla"` adds the pair to one more namespace, several go with spaces: `"+a +b"`.
+- `ns = "+vanilla"` adds the pair to one more namespace, several go with spaces: `"+a b"`.
 - `ns = "my_pack"` replaces the default one. The same `ns` in several defs makes them share
   their words, as for a pack translating many mods.
 

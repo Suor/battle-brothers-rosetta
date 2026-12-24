@@ -626,12 +626,12 @@ def test_load_ref_misspelled_ns(clear_ref):
             {{en = "Bats", ns = "{ns}", fgen = "мышей"}}
         ]
     '''))
-    for ns in ["+vanilla", "mod_example +mod_legends", "+mod_reforged"]:
+    for ns in ["+vanilla", "mod_example mod_legends", "+mod_reforged"]:
         load_ref(ref(ns))
         assert BROKEN == {}
         REF_BLOCKS.clear()
 
-    load_ref(ref("+vanila +mod_legneds"))
+    load_ref(ref("+vanila mod_legneds"))
     assert list(BROKEN) == ["namespace 'vanila', is it 'vanilla'?",
                             "namespace 'mod_legneds', is it 'mod_legends'?"]
 

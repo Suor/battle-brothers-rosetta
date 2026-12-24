@@ -97,11 +97,12 @@ Table.extend(def, {
             }
         }
     }
-    // "+a +b" adds to the _base namespaces, "a" replaces them
+    // "+a b" adds to the _base namespaces, "a b" replaces them
     function _parseNs(_str, _base) {
-        local names = split(_str, " ");
-        local ret = Array.all(names, @(ns) ns[0] == '+') ? clone _base : [];
-        foreach (ns in names) ret.push(ns[0] == '+' ? ns.slice(1) : ns);
+        if (_str == "") return _base;
+        if (_str[0] != '+') return split(_str, " ");
+        local ret = clone _base;
+        ret.extend(split(_str.slice(1), " "));
         return ret;
     }
     function checkNs() {

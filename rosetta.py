@@ -297,7 +297,7 @@ _TRANSLATION_RE = re.compile(r'^\s*(?!en\b)\w\w\s*=\s*"((?:[^"\\]|\\.)*)"', re.M
 
 _NS_RE = re.compile(r'(?:^|[{,])\s*ns\s*=\s*"([^"]*)"', re.MULTILINE)
 def _ns_names(text):
-    return [ns.lstrip("+") for val in _NS_RE.findall(text) for ns in val.split()]
+    return [ns for val in _NS_RE.findall(text) for ns in val.removeprefix("+").split()]
 
 _CAPTURE_RE = re.compile(r'<(\w+):\w+>')
 def _dup_captures(en):

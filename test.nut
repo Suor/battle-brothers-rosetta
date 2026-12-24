@@ -623,7 +623,7 @@ assertEq(all("Den of Wurms", "Nest of Bats"), ["Логово змеев", "Гн�
 
 // Several at once, a pair's pluses go atop the def's ns
 def.maps = {};
-def.add(with(modU, "pack"), [{en = "Bats", ns = "+mod_t +mod_x", fgen = "мышей"}]);
+def.add(with(modU, "pack"), [{en = "Bats", ns = "+mod_t mod_x", fgen = "мышей"}]);
 local bats = {Bats = {fgen = "мышей"}};
 assertEq(def.maps.ru.forms, {pack = bats, mod_t = bats, mod_x = bats});
 
@@ -631,7 +631,7 @@ assertEq(def.maps.ru.forms, {pack = bats, mod_t = bats, mod_x = bats});
 def.nsKnown = {vanilla = true};
 def.nsUsed = {};
 def.add(with(modT, "pack"), [{en = "Bats", ns = "+vanila", ru = "мыши"}
-                             {en = "Bears", ns = "+vanila +vanilla +mod_u", ru = "медведи"}]);
+                             {en = "Bears", ns = "+vanila vanilla mod_u", ru = "медведи"}]);
 def.add(modU, [{en = "Wurms", ns = "+pack", ru = "змеи"}]);
 local logWarning = ::logWarning, warnings = [];
 ::logWarning = @(_s) warnings.push(_s);
