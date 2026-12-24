@@ -348,9 +348,14 @@ def load_ref(ref_file, silent=False):
                         for ch in dict.fromkeys(_RU_GLYPHS.findall("".join(_TRANSLATION_RE.findall(block)))):
                             BROKEN[f"{ch!r} has no glyph in the game's font, it shows as a box"].append(block)
                     for ns in [] if silent else _ns_names(block):
-                        close = get_close_matches(ns, known_ns, 1, 0.85)
-                        if close and ns not in known_ns:
+                        if ns in known_ns:
+                            continue
+                        if close := get_close_matches(ns, known_ns, 1, 0.85):
                             BROKEN[f"namespace {ns!r}, is it {close[0]!r}?"].append(block)
+                        else:
+                            # May well be another mod's, so not an error
+                            warn(f"Unknown namespace {ns!r}, neither the def's nor 'vanilla'")
+                            known_ns.append(ns)
                     pair = '' if silent else block
                     if en and not silent:
                         REF_ALL_BLOCKS[en] = block

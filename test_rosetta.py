@@ -635,6 +635,20 @@ def test_load_ref_misspelled_ns(clear_ref):
     assert list(BROKEN) == ["namespace 'vanila', is it 'vanilla'?",
                             "namespace 'mod_legneds', is it 'mod_legends'?"]
 
+def test_load_ref_unknown_ns_warned_once(clear_ref, capsys):
+    load_ref(io.StringIO(dedent('''\
+        local rosetta = {
+            mod = {id = "mod_example", version = "1.0.0"}
+        }
+        local pairs = [
+            {en = "Bats", ns = "+mod_reforged", fgen = "мышей"}
+            {en = "Bears", ns = "+mod_reforged +vanilla", fgen = "медведей"}
+        ]
+    ''')))
+    assert BROKEN == {}
+    assert re.sub(r"\x1b\[\d*m", "", capsys.readouterr().err).splitlines() == [
+        "Unknown namespace 'mod_reforged', neither the def's nor 'vanilla'"]
+
 def test_load_ref_other_lang_glyphs_not_checked(clear_ref):
     OPTS["lang"] = "es"
     try:
