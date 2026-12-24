@@ -21,6 +21,8 @@ Table.extend(def, {
 
     maps = {}
     newerWarned = {}
+    nsKnown = {vanilla = true}
+    nsUsed = {}  // namespace -> where it's first met
     pending = []
     function add(_def, _cond, _pairs = null) {
         if (_pairs == null) {
@@ -52,16 +54,20 @@ Table.extend(def, {
             throw "Please register your language with ::Rosetta.addLang(" + lang + ", ...) first";
 
         if (!(lang in maps)) {
-            // nsStrs and forms are by namespace, "+ns" holds what others add to ns
+            // nsStrs and forms are by namespace
             maps[lang] <- {strs = {}, ids = {}, rules = {}, nsStrs = {}, forms = {}};
         }
         local strs = maps[lang].strs, ids = maps[lang].ids, rules = maps[lang].rules;
         local nsStrs = maps[lang].nsStrs, forms = maps[lang].forms;
         local defNs = _parseNs(Table.get(_def, "ns", ""), [mod.id]);
+        foreach (ns in split(Table.get(_def, "ns", ""), " ")) if (ns[0] != '+') nsKnown[ns] <- true;
         foreach (pair in _pairs) {
             if (!validatePair(lang, pair)) continue;
 
             local ns = _parseNs(Table.get(pair, "ns", ""), defNs);
+            foreach (name in ns) {
+                if (!(name in nsUsed)) nsUsed[name] <- lang + " pairs for " + mod.id;
+            }
             local mode = Table.get(pair, "mode", "str");
             if (mode == "pattern" || "plural" in pair || "split" in pair) {
                 local key = _ruleKey(pair.en);
@@ -93,9 +99,17 @@ Table.extend(def, {
     }
     // "+a +b" adds to the _base namespaces, "a" replaces them
     function _parseNs(_str, _base) {
-        local ret = split(_str, " ");
-        foreach (ns in ret) if (ns[0] != '+') return ret;
-        return Array.concat(_base, ret);
+        local names = split(_str, " ");
+        local ret = Array.all(names, @(ns) ns[0] == '+') ? clone _base : [];
+        foreach (ns in names) ret.push(ns[0] == '+' ? ns.slice(1) : ns);
+        return ret;
+    }
+    function checkNs() {
+        foreach (ns, where in nsUsed) {
+            if (!(ns in nsKnown) && !::Hooks.hasMod(ns))
+                Warn.log("Unknown namespace " + ns + " in " + where);
+        }
+        nsUsed = {};
     }
     function _addToNs(_map, _ns, _en, _val) {
         foreach (ns in _ns) {
@@ -246,12 +260,7 @@ Table.extend(def, {
     }
     function makeRule(_lang, _pair, _ns) {
         local rule = clone _pair;
-        rule.ns <- [];
-        // The namespace owner's pairs go before the ones others add to it
-        foreach (ns in _ns) {
-            local name = ns[0] == '+' ? ns.slice(1) : ns;
-            rule.ns.extend([name, "+" + name]);
-        }
+        rule.ns <- _ns;
         rule.parts <- parsePattern(_pair.en);
         // Q: maybe still need original string outs for debugging?
         foreach (key, val in _pair) {

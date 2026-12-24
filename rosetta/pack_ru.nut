@@ -4,6 +4,7 @@ local rosetta = {
     mod = {id = def.ID, version = def.Version}
     author = "hackflow"
     lang = "ru"
+    ns = "vanilla"
 }
 local pairs = [
     {
@@ -149,31 +150,26 @@ local pairs = [
     // A mod gives its enemies' plurals ns = "+vanilla" and fgen = "железных стражей"
     {
         mode = "pattern"
-        ns = "vanilla"
         en = "Несколько <name:str>"
         ru = "Несколько <name:fgen>"
     }
     {
         mode = "pattern"
-        ns = "vanilla"
         en = "Немного <name:str>"
         ru = "Немного <name:fgen>"
     }
     {
         mode = "pattern"
-        ns = "vanilla"
         en = "Много <name:str>"
         ru = "Много <name:fgen>"
     }
     {
         mode = "pattern"
-        ns = "vanilla"
         en = "Очень много <name:str>"
         ru = "Очень много <name:fgen>"
     }
     {
         mode = "pattern"
-        ns = "vanilla"
         en = "Орда <name:str>"
         ru = "Орда <name:fgen>"
     }

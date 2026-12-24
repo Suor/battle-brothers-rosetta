@@ -570,14 +570,14 @@ def.maps = {};
 def.add(modT, [caveT, {en = "Davkul", ru = "Davkul"}]);
 assertEq(all("Cave of Davkul", "Cave of Gilder"), ["Пещера: Davkul", "Cave of Gilder"]);
 
-// "+ns" adds a pair to a namespace, its owner's pairs come first there
+// "+ns" adds a pair to one more namespace, the last added wins in it, as everywhere
 def.maps = {};
 def.add(modU, [{en = "Wurms", ns = "+mod_t", fgen = "червей"}, {en = "Bears", fgen = "медведей"},
                {en = "Bats", ns = "+mod_t", fgen = "мышей"}]);
 def.add(modT, [caveF, {en = "Wurms", fgen = "змеев"}]);
 def.add(modU, [{en = "Wurms", ns = "+mod_t", fgen = "червяков"}]);
 assertEq(all("Den of Wurms", "Den of Bats", "Den of Bears"),
-         ["Логово змеев", "Логово мышей", "Den of Bears"]);
+         ["Логово червяков", "Логово мышей", "Den of Bears"]);
 
 // The pair stays in its own mod too
 def.add(modU, [{mode = "pattern", en = "Nest of <who:str>", ru = "Гнездо <who:fgen>"}]);
@@ -606,7 +606,20 @@ assertEq(all("Den of Wurms", "Nest of Bats"), ["Логово змеев", "Гн�
 def.maps = {};
 def.add(with(modU, "pack"), [{en = "Bats", ns = "+mod_t +mod_x", fgen = "мышей"}]);
 local bats = {Bats = {fgen = "мышей"}};
-assertEq(def.maps.ru.forms, {pack = bats, ["+mod_t"] = bats, ["+mod_x"] = bats});
+assertEq(def.maps.ru.forms, {pack = bats, mod_t = bats, mod_x = bats});
+
+// A namespace that is neither a mod, nor the game, nor declared by a def is warned about once
+def.nsKnown = {vanilla = true};
+def.nsUsed = {};
+def.add(with(modT, "pack"), [{en = "Bats", ns = "+vanila", ru = "мыши"}
+                             {en = "Bears", ns = "+vanila +vanilla +mod_u", ru = "медведи"}]);
+def.add(modU, [{en = "Wurms", ns = "+pack", ru = "змеи"}]);
+local logWarning = ::logWarning, warnings = [];
+::logWarning = @(_s) warnings.push(_s);
+def.checkNs();
+def.checkNs();
+::logWarning = logWarning;
+assertEq(warnings, ["rosetta: Unknown namespace vanila in ru pairs for mod_t"]);
 
 // The language's own key is not a form
 def.maps = {};

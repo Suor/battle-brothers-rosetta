@@ -234,13 +234,15 @@ goes on to the pairs of all the mods, forms don't. The namespace is the `mod.id`
 unless `ns` says otherwise, for a single pair or, in the def, for all of them:
 
 - `ns = "+vanilla"` adds the pair to one more namespace, several go with spaces: `"+a +b"`.
-  Pairs added this way never override those of the namespace's own.
 - `ns = "my_pack"` replaces the default one. The same `ns` in several defs makes them share
   their words, as for a pack translating many mods.
 
-The game itself is `vanilla`. This is how a mod's words get into someone else's pattern, e.g.
-Rosetta has "Несколько <name:fgen>" in `vanilla` for a group of enemies, and a mod adding some
-gives it their forms:
+Of the pairs for the same word in a namespace the last added wins. One that is not a mod, nor
+set as `ns` in some def, gets a warning in the game's log.
+
+The translation of the game itself is `vanilla`, Rosetta's own pairs are there too. This is how
+a mod's words get into someone else's pattern, e.g. Rosetta has "Несколько <name:fgen>" for a
+group of enemies, and a mod adding some gives it their forms:
 
 ```squirrel
 {en = "Ironguards", ru = "Железные стражи", ns = "+vanilla", fgen = "железных стражей"}

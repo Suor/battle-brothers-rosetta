@@ -12,6 +12,7 @@
     QueueBucket = {
         First = 0
         Late = 4
+        Last = 6
     }
     SQClass = {
         ModVersion = function (_version) {
