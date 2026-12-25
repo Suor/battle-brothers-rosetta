@@ -273,6 +273,22 @@ mod.queue(">mod_msu", function () {
         q.queryData = titlesHook;
     })
 
+    mod.hook("scripts/entity/world/settlements/buildings/port_building", function (q) {
+        q.getUITravelRoster = @(__original) function () {
+            local ret = __original();
+            ret.Title = _(ret.Title);
+            ret.SubTitle = _(ret.SubTitle);
+            // A destination's text is its description and a line about the ship, glued together.
+            // The ship's line comes translated by buildTextFromTemplate(), the description doesn't
+            foreach (dest in ret.Roster) {
+                dest.ListName = _(dest.ListName);
+                dest.BackgroundText = Str.join("<br><br>",
+                    Str.split("<br><br>", dest.BackgroundText).map(_));
+            }
+            return ret;
+        }
+    })
+
     // We hook this to translate before %vars% are substituted, which makes it:
     //   - easier for translators: translate bare strings with vars instead of using patterns
     //   - more performant
