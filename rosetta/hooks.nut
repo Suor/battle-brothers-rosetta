@@ -246,6 +246,33 @@ mod.queue(">mod_msu", function () {
         if (q.contains("PH_queryUpgradeInformation")) q.PH_queryUpgradeInformation = rosterHook;
     })
 
+    // Titles of the town's dialogs and the retinue screen go straight to js
+    local titlesHook = @(__original) function () {
+        local ret = __original();
+        ret.Title = _(ret.Title);
+        ret.SubTitle = _(ret.SubTitle);
+        return ret;
+    }
+    local modules = "scripts/ui/screens/world/modules/";
+    mod.hook(modules + "world_town_screen/town_barber_dialog_module", function (q) {
+        q.queryRosterInformation = titlesHook;
+    })
+    mod.hook(modules + "world_town_screen/town_temple_dialog_module", function (q) {
+        q.queryRosterInformation = titlesHook;
+    })
+    mod.hook(modules + "world_town_screen/town_training_dialog_module", function (q) {
+        q.queryRosterInformation = titlesHook;
+    })
+    mod.hook(modules + "world_town_screen/town_taxidermist_dialog_module", function (q) {
+        q.queryBlueprints = titlesHook;
+    })
+    mod.hook(modules + "world_town_screen/town_shop_dialog_module", function (q) {
+        q.queryShopInformation = titlesHook;
+    })
+    mod.hook(modules + "world_campfire_screen/campfire_main_dialog_module", function (q) {
+        q.queryData = titlesHook;
+    })
+
     // We hook this to translate before %vars% are substituted, which makes it:
     //   - easier for translators: translate bare strings with vars instead of using patterns
     //   - more performant
