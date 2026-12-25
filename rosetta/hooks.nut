@@ -278,6 +278,12 @@ mod.queue(">mod_msu", function () {
     mod.hook("scripts/contracts/contract", function (q) {
         q.getUITitle = simpleGetter;
         q.getUIList = listHook;
+        // The active contract panel calls this directly, buildText() has translated the items
+        q.getUIBulletpoints = @(__original) function (_objectives = true, _payment = true) {
+            local ret = __original(_objectives, _payment);
+            foreach (list in ret) list.title = _(list.title);
+            return ret;
+        }
     })
 
     // Translate MSU settings: setting labels, page tab names, panel (mod) names, slider labels
