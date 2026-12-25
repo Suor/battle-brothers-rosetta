@@ -122,6 +122,13 @@ mod.queue(">mod_msu", function () {
         }
     })
 
+    // "PAUSED (Press Spacebar)" and "ENCAMPED" on the world map
+    mod.hook("scripts/ui/screens/world/modules/topbar/world_screen_topbar_daytime_module", function (q) {
+        q.showMessage = @(__original) function (_primary, _secondary) {
+            return __original(_(_primary), _(_secondary));
+        }
+    })
+
     // Loading screen tips
     mod.hook("scripts/ui/screens/loading/loading_screen", function (q) {
         q.onQueryData = @(__original) function () {
