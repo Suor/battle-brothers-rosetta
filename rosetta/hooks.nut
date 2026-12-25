@@ -147,6 +147,22 @@ mod.queue(">mod_msu", function () {
         }
     })
 
+    // Tavern, its texts go straight to js
+    local tavernHook = @(__original) function () {
+        return Table.mapValues(__original(), @(k, v) _(v));
+    }
+    mod.hook("scripts/ui/screens/world/modules/world_town_screen/town_tavern_dialog_module", function (q) {
+        q.queryData = tavernHook;
+        q.onQueryRumor = tavernHook;
+        q.onDrink = @(__original) function () {
+            local ret = __original();
+            if (ret.Drink == null) return ret; // not enough money
+            ret.Drink.Intro = _(ret.Drink.Intro);
+            foreach (line in ret.Drink.Result) line.Text = _(line.Text);
+            return ret;
+        }
+    })
+
     // Perks
     mod.hook("scripts/ui/global/data_helper", function (q) {
         q.convertEntityToUIData = @(__original) function (_entity, _activeEntity) {
