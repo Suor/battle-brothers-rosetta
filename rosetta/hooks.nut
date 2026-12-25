@@ -213,6 +213,11 @@ mod.queue(">mod_msu", function () {
         q.getDescription = makeGetter("Description");
     })
 
+    // The active ambition at the top of the world map, many add a counter to it, i.e. " (3/8)"
+    mod.hookTree("scripts/ambitions/ambition", function (q) {
+        q.getUIText = makeGetter("UIText");
+    })
+
     // Follower cards go straight to js; Effects and Requirements are the follower's own, so copies.
     // hookTree to wrap mods that replace these, as Pandora's Hobby does
     local rosterHook = @(__original) function () {
