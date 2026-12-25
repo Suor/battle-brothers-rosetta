@@ -131,6 +131,13 @@ mod.queue(">mod_msu", function () {
         }
     })
 
+    // "Quit" or "Quit & Retire" in the battle menu
+    mod.hook("scripts/ui/screens/menu/tactical_menu_screen", function (q) {
+        q.show = @(__original) function (_isRetreatAllowed, _isQuitAllowed, _quitText) {
+            return __original(_isRetreatAllowed, _isQuitAllowed, _(_quitText));
+        }
+    })
+
     // "PAUSED (Press Spacebar)" and "ENCAMPED" on the world map
     mod.hook("scripts/ui/screens/world/modules/topbar/world_screen_topbar_daytime_module", function (q) {
         q.showMessage = @(__original) function (_primary, _secondary) {
