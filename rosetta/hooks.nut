@@ -272,6 +272,27 @@ mod.queue(">mod_msu", function () {
     mod.hook(modules + "world_campfire_screen/campfire_main_dialog_module", function (q) {
         q.queryData = titlesHook;
     })
+    // Support translating demise column in obituary, which vanilla glues together, e.g. "Beheaded by a Direwolf"
+    local function translateKilledBy(_text) {
+        local ret = _(_text);
+        if (ret != _text) return ret; // Cover full replacements: "Left to die", "Devoured by a Nachzehrer"
+
+        local parts = Str.split(" by ", _text, 1);
+        if (parts.len() != 2) return _text;
+		// Add extra pair "%cause% by %killer%" for translating the base game
+        return ::buildTextFromTemplate("%cause% by %killer%", [["cause", parts[0]], ["killer", parts[1]]]);
+    }
+    mod.hook("scripts/ui/screens/world/world_obituary_screen", function (q) {
+        q.convertFallenToUIData = @(__original) function () {
+            local ret = __original();
+            ret.Fallen = ret.Fallen.map(function (fallen) {
+                local copy = clone fallen; // Clone, because these entries are saved with the campaign
+                copy.KilledBy = translateKilledBy(copy.KilledBy);
+                return copy;
+            });
+            return ret;
+        }
+    })
 
     // We hook this to translate before %vars% are substituted, which makes it:
     //   - easier for translators: translate bare strings with vars instead of using patterns
