@@ -216,6 +216,18 @@ mod.queue(">mod_msu", function () {
             return ret;
         }
     })
+
+    mod.hook("scripts/factions/faction", function (q) {
+        q.getUniqueName = @(__original) function (_name) {
+            // We temporarily turn off translation, because vanilla compares untranslated names with the result of getName() here
+            // Otherwise they never match and every party is "1st"
+            local active = def.active;
+            def.active = null;
+            local ret = __original(_name);
+            def.active = active;
+            return ret;
+        }
+    })
     mod.hookTree("scripts/items/item", function (q) {
         q.getName = makeGetter("Name");
         q.getDescription = makeGetter("Description");
