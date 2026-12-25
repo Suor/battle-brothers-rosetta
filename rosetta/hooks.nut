@@ -246,6 +246,14 @@ mod.queue(">mod_msu", function () {
         if (q.contains("PH_queryUpgradeInformation")) q.PH_queryUpgradeInformation = rosterHook;
     })
 
+    mod.hookTree("scripts/entity/world/settlement", function (q) {
+        q.getUIInformation = @(__original) function () {
+            local ret = __original();
+            ret.SubTitle = _(ret.SubTitle);
+            return ret;
+        }
+    })
+
     // Titles of the town's dialogs and the retinue screen go straight to js
     local titlesHook = @(__original) function () {
         local ret = __original();
