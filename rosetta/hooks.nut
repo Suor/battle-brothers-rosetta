@@ -298,7 +298,7 @@ mod.queue(">mod_msu", function () {
             local ret = __original();
             // Option texts come translated, tooltips are shown verbatim, bypassing tooltip hooks
             foreach (button in ret)
-                if ("tooltip" in button) button.tooltip = _(button.tooltip);
+                if ("tooltip" in button) button.tooltip = def.translateTooltip(button.tooltip);
             return ret;
         }
     })
