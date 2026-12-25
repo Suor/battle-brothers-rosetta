@@ -42,3 +42,17 @@ def.addLang("zh_CN", {
         return ::Const.Strings.EntityName[0] == "死灵法师";
     }
 })
+def.addLang("de", {
+    name = "Deutsch"
+    function detect() {
+        // "Nekromant" is not unique to German, and translations may choose another word for it
+        return ::Const.Strings.EntityName[::Const.EntityType.Knight] == "Ritter";
+    }
+    plural = {
+        forms = [1 2]
+        fallback = 2
+        function choose(n) {
+            return n == 1 ? 1 : 2
+        }
+    }
+})
