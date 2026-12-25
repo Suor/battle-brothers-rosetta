@@ -111,6 +111,15 @@ mod.queue(">mod_msu", function () {
         }
     })
 
+    // The retreat dialogs in a battle, tactical_state passes their texts straight to js
+    mod.hook("scripts/ui/screens/tactical/tactical_dialog_screen", function (q) {
+        q.show = @(__original) function (_title, _subTitle, _text, _yesButton, _noButton,
+                _yesCallback, _noCallback = null) {
+            return __original(_(_title), _(_subTitle), _(_text), _(_yesButton), _(_noButton),
+                _yesCallback, _noCallback);
+        }
+    })
+
     // Combat result screen, its texts are composed in tactical_state and go straight to js
     mod.hook("scripts/ui/screens/tactical/tactical_combat_result_screen", function (q) {
         q.onQueryCombatInformation = @(__original) function () {
