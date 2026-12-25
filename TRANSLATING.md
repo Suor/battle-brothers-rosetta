@@ -101,6 +101,19 @@ Rosetta knows an id for `Name` and `Description` on items, skills and other thin
 
 The extractor never emits id pairs, write them by hand.
 
+### Extra pairs for translating the base game
+
+Rosetta puts some of the base game's texts together itself. The extractor doesn't generate these pairs,
+so if you translate the base game, add them by hand. Keep the `%placeholders%`, their order is up to you.
+
+```squirrel
+// Obituary, "Demise" column, e.g. "Beheaded by a Direwolf"
+{
+    skip_unmatched = true
+    en = "%cause% by %killer%"
+    de = "%cause% durch %killer%"
+}
+```
 
 ## Step 4: Write Patterns — the Tricky Part
 
