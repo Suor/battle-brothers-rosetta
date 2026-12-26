@@ -134,7 +134,10 @@ mod.queue(">mod_msu", function () {
     // "PAUSED (Press Spacebar)" and "ENCAMPED" on the world map
     mod.hook("scripts/ui/screens/world/modules/topbar/world_screen_topbar_daytime_module", function (q) {
         q.showMessage = @(__original) function (_primary, _secondary) {
-            return __original(_(_primary), _(_secondary));
+            _secondary = _(_secondary);
+            // Legends' js expects an array of lines. A plain string would show one letter per line
+            if (::Hooks.hasMod("mod_legends") && typeof _secondary == "string") _secondary = [_secondary];
+            return __original(_(_primary), _secondary);
         }
     })
 
