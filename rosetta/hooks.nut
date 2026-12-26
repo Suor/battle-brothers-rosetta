@@ -47,6 +47,16 @@ mod.queue("<mod_msu", function () {
             return _(ret);
         }
     })
+
+    // Translate "PAUSED (Press Spacebar)" and "ENCAMPED" on the world map.
+    // Need to hook before Legends, so that Legends hook wraps ours, and applies their effect before ours.
+	// Only then we have the ability to translate the strings, after Legends has done its string comparisons.
+    mod.hook("scripts/ui/screens/world/modules/topbar/world_screen_topbar_daytime_module", function (q) {
+        q.showMessage = @(__original) function (_primary, _secondary) {
+            _secondary = typeof _secondary == "array" ? _secondary.map(_) : _(_secondary);
+            return __original(_(_primary), _secondary);
+        }
+    })
 })
 
 mod.queue(">mod_msu", function () {
@@ -128,13 +138,6 @@ mod.queue(">mod_msu", function () {
             ret.title = _(ret.title);
             ret.subTitle = _(ret.subTitle);
             return ret;
-        }
-    })
-
-    // "PAUSED (Press Spacebar)" and "ENCAMPED" on the world map
-    mod.hook("scripts/ui/screens/world/modules/topbar/world_screen_topbar_daytime_module", function (q) {
-        q.showMessage = @(__original) function (_primary, _secondary) {
-            return __original(_(_primary), _(_secondary));
         }
     })
 
