@@ -12,7 +12,7 @@ Never glue endings like `ход(а,ов)`, even though data_014 does: use `plura
 
 | English          | Russian            | Notes |
 |------------------|--------------------|-------|
-| Fatigue          | выносливость       | As a stat, capacity or cost: «стоит X выносливости», «восстанавливает выносливость». |
+| Fatigue          | выносливость       | As a stat, capacity or cost: «стоит X выносливости», «восстанавливает выносливость». NOT «теряет/снимает усталость». |
 | Fatigue (built up) | усталость        | What accumulates: «накапливает усталость», «меньше усталости от атак». data_014: «общее количество усталости, которую персонаж может накапливать (или выносливости, которую персонаж может потратить)». |
 | Max Fatigue      | выносливость       | As a bonus or penalty, without «максимальная»: bonuses always go to the maximum («+1 к выносливости», «штраф к выносливости»). |
 | Max Fatigue (in a calculation) | максимальная выносливость | «15% максимальной выносливости» |
@@ -27,6 +27,43 @@ Never glue endings like `ход(а,ов)`, even though data_014 does: use `plura
 | Dazed            | Выбит дух          | NOT одурманенный/дезориентированный. |
 | Melee / Ranged defense | защита в ближнем / дальнем бою | The preposition is required: NOT «защита ближнего боя». |
 | Head armor / body armor | шлем / доспех, броня | Together «броня и шлем», as in Nimble, Battle Forged, Brawny; a bonus «+N к прочности шлема и доспеха». NOT «броня головы и тела». |
+
+## Antipatterns
+
+What is easily written and the game never says so, in a tooltip or a perk's text:
+
+| NOT                                  | but                                          |
+|--------------------------------------|----------------------------------------------|
+| теряют 5 усталости, снимает усталость | восстанавливают 5 выносливости              |
+| с вероятностью 5%                    | с шансом 5%, шанс 5% оглушить                |
+| +10 к максимальной выносливости      | +10 к выносливости                           |
+| +5 к здоровью                        | +5 ОЗ                                        |
+| 50 монет                             | 50 крон                                      |
+| одурманен, дезориентирован           | выбит дух                                    |
+| защита ближнего боя                  | защита в ближнем бою                         |
+| броня головы и тела                  | броня и шлем                                 |
+| ход(а,ов)                            | `plural`                                     |
+
+Grep for them before calling a translation done:
+
+```bash
+grep -nEi -f - path/to/rosetta_ru.nut <<'END'
+(теря|сним|сбрасыва|сброс)[а-яё]+ [^"]{0,40}усталост
+вероятност
+максимальн[а-яё]+ (выносливост|усталост)
+здоровь|монет
+одурманен|дезориентир
+защит[а-яё]+ (ближнего|дальнего) боя
+брон[а-яё]+ (головы|тела)
+[а-яё]\([а-яё]+(,[а-яё]+)*\)
+[№−→≤≥]
+END
+```
+
+Look at each hit, not all are wrong: flavor text may well speak of health and coins.
+
+A word a chance, a cost or an effect hangs on is checked by counting, as the first that comes to
+mind reads fine and is wrong: `grep -rhoiE 'шанс|вероятност' data_014/scripts | sort | uniq -c`.
 
 ## Morale states
 
