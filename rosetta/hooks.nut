@@ -303,6 +303,7 @@ mod.queue(">mod_msu", function () {
         }
     })
     mod.hook("scripts/contracts/contract", function (q) {
+        q.getName = simpleGetter;
         q.getUITitle = simpleGetter;
         q.getUIList = listHook;
         // The active contract panel calls this directly, buildText() has translated the items
