@@ -555,7 +555,7 @@ def nut_files(paths):
     for path in map(mod_path, paths):
         if path.is_dir():
             found = sorted(path.glob("**/*.nut"), key=lambda f: PurePosixPath(str(f)))
-            found = [(f, str(f)[len(str(path)):].lstrip('/')) for f in found]
+            found = [(f, str(f.relative_to(path))) for f in found]
         else:
             found = [(path, path.name)]
         for f, inner in found:

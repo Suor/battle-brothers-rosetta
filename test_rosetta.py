@@ -1250,6 +1250,17 @@ def test_check_skips_tales(clear_ref, tmp_path):
     new_blocks, _, _ = check(tmp_path)
     assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one"]
 
+def test_check_current_dir(clear_ref, tmp_path, monkeypatch):
+    (tmp_path / "tales").mkdir()
+    (tmp_path / "a.nut").write_text('local x = "Fresh one";')
+    (tmp_path / "tales" / "tale_a.nut").write_text('test("a test name", function (t) {});')
+
+    load_ref(io.StringIO('local pairs = []'))
+    SEEN.clear()
+    monkeypatch.chdir(tmp_path)
+    new_blocks, _, _ = check(".")
+    assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one"]
+
 def test_check_not_utf8(clear_ref, tmp_path, capsys):
     (tmp_path / "a.nut").write_bytes(b'local x = "Fresh one";\nlocal y = "Bad \x97 two";\n')
     load_ref(io.StringIO('local pairs = []'))
