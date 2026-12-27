@@ -57,28 +57,6 @@ mod.queue(">mod_msu", function () {
     def.msu.Registry.addModSource(msd.GitHub, upd.github);
     def.msu.Registry.setUpdateSource(msd.GitHub);
 
-    // This fixes MSU.isWeaponType() for russian language, which fixes some skills dependent on it,
-    // i.e. many Reforged perks.
-    // TODO: update for the newest MSU
-    Table.extend(::Const.Items.WeaponType, {
-        "Топор": 1
-        "Лук": 2
-        "Тесак": 4
-        "Арбалет": 8
-        "Кинжал": 16
-        "Пищаль": 32
-        "Кистень": 64
-        "Молот": 128
-        "Булава": 256
-        "Древковое оружие": 512
-        "Праща": 1024
-        "Копьё": 2048
-        "Меч": 4096
-        "Посох": 8192
-        "Метательное оружие": 16384
-        "Музыкальный инструмент": 32768
-    })
-
     // New item types, i.e. Artifact
     local Items_getItemTypeName = ::Const.Items.getItemTypeName;
     ::Const.Items.getItemTypeName = function (_itemType) {
@@ -335,6 +313,54 @@ mod.queue(">mod_msu", function () {
     hookGetUIData(::MSU.Class.SettingsPanel);
 
 }, ::Hooks.QueueBucket.Late)
+
+// MSU looks for English words in a weapon's categories to get its types, and writes them there.
+// Many skills depend on the types, i.e. Reforged perks.
+local weaponWords = [
+    ["Axe", "Топор", "топор"],
+    ["Bow", "Лук", "лук"],
+    ["Cleaver", "Тесак", "тесак"],
+    ["Crossbow", "Арбалет", "арбалет"],
+    ["Dagger", "Кинжал", "кинжал"],
+    ["Firearm", "Пищаль", "пищаль"],
+    ["Flail", "Кистень", "кистень"],
+    ["Hammer", "Молот", "молот"],
+    ["Mace", "Булава", "булава"],
+    ["Polearm", "Древковое оружие", "древковое оружие"],
+    ["Sling", "Праща", "праща"],
+    ["Spear", "Копьё", "копьё"],
+    ["Sword", "Меч", "меч"],
+    ["Staff", "Посох", "посох"],
+    ["Throwing Weapon", "Метательное оружие", "метательное оружие"],
+    ["Musical Instrument", "Музыкальный инструмент", "музыкальный инструмент"],
+    ["One-Handed", "Одноручное", "одноручное"],
+    ["Two-Handed", "Двуручное", "двуручное"]
+]
+mod.queue(">mod_msu", ">mod_reforged", function () {
+    mod.hook("scripts/items/weapons/weapon", function (q) {
+        q.buildWeaponTypeFromCategories = @(__original) function () {
+            local categories = this.m.Categories;
+            foreach (word in weaponWords) {
+                // The game has both "Древковое оружие" and "Древковое"
+                local has = @(_ru) categories.find(split(_ru, " ")[0]) != null;
+                if (has(word[1]) || has(word[2])) this.m.Categories += "/" + word[0];
+            }
+            __original();
+            this.m.Categories = categories;
+        }
+        q.buildCategoriesFromWeaponType = @(__original) function () {
+            __original();
+            if (def.active != "ru") return;
+            local res = this.m.Categories;
+            foreach (word in weaponWords) {
+                local pos = res.find(word[0]);
+                if (pos == null) continue;
+                res = res.slice(0, pos) + word[pos == 0 ? 1 : 2] + res.slice(pos + word[0].len());
+            }
+            this.m.Categories = res;
+        }
+    })
+})
 
 // Nested Tooltips: once parsed, links like "[turn|Concept.Turn]" are unreadable digits, so strings
 // are translated before that and pairs have the links as the code does
