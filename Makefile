@@ -28,10 +28,8 @@ zip: test
 clean:
 	@rm -f *_MODIFIED.zip;
 
-install: test
-	@set -e;
-	FILENAME=$(DATA_DIR)mod_$(MOD_NAME)_TMP.zip;
-	printf '%s\n' $(SOURCES) | ../mods/_scripts/stamp_build.sh "$${FILENAME}" $(SOURCES);
+install:
+	@python3 ../bb.py install
 
 check-compile:
 	@set -e
@@ -40,15 +38,4 @@ check-compile:
 
 # Regression sweep for extractor changes: every mod whose own check runs rosetta, plus xbe.
 recheck:
-	@set -e
-	FAILED=
-	for mk in ../mods/*/Makefile; do
-		grep -q rosetta $$mk || continue
-		DIR=$$(dirname $$mk)
-		printf '%-28s ' $$(basename $$DIR)
-		if make -C $$DIR check >/dev/null 2>&1; then echo OK; else echo FAIL; FAILED="$$FAILED $$(basename $$DIR)"; fi
-	done
-	printf '%-28s ' xbe
-	cd ../xbe && rosetta -qc hackflows/rosetta_ru.nut . >/dev/null 2>&1 \
-		&& echo OK || echo "INCOMPLETE (known, see mods/translations/TODO.md)"
-	[ -z "$$FAILED" ] || { echo "FAILED:$$FAILED"; exit 1; }
+	@python3 ../bb.py recheck
