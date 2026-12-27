@@ -1454,7 +1454,7 @@ def iter_tokens(code):
 INTERNAL_RES = {
     "id": r'^[a-z_-]+(\.[a-z_-]+)++',
     "types": r'^(instance|function|table|array)$',
-    "file": r'^\w+/|\.[a-z0-9]{2,3}$',
+    "file": r'^\w+/\S*$|\.[a-z0-9]{2,3}$',
     "url": r'^https?://',
     "num": r'^[0-9.]+$',
     "no_letters": r'^[\W\d_]+$',

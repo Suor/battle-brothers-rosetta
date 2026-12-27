@@ -347,6 +347,10 @@ def test_no_semicolon():
               ::mods_queue(mod.ID, ">msu", function () {})'''
     assert list_en(code) == []
 
+def test_slash_in_text():
+    code = 'local a = "Event/contract chance", b = "ui/icons/money", c = "gfx/" + name + "/big one.png";'
+    assert list_en(code) == ['Event/contract chance']
+
 def test_push():
     code = 'spent.push("[img]gfx/fun_facts/ammo.png[/img]" + Util.round(S.Ammo) + "hi");'
     assert list_en(code) == ['[img]gfx/fun_facts/ammo.png[/img]<Util.round(S.Ammo)>hi']
