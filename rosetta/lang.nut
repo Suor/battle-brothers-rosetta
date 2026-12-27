@@ -13,6 +13,27 @@ def.addLang("ru", {
                  : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 2 : 5
         }
     }
+    // As the game writes them in weapons' categories, by MSU's names of weapon types
+    weaponWords = {
+        Axe = ["Топор" "топор"]
+        Bow = ["Лук" "лук"]
+        Cleaver = ["Тесак" "тесак"]
+        Crossbow = ["Арбалет" "арбалет"]
+        Dagger = ["Кинжал" "кинжал"]
+        Firearm = ["Пищаль" "пищаль"]
+        Flail = ["Кистень" "кистень"]
+        Hammer = ["Молот" "молот"]
+        Mace = ["Булава" "булава"]
+        Polearm = ["Древковое" "древковое"]
+        Sling = ["Праща" "праща"]
+        Spear = ["Копьё" "копьё"]
+        Sword = ["Меч" "меч"]
+        Staff = ["Посох" "посох"]
+        Throwing = ["Метательное" "метательное"]
+        Musical = ["Музыкальный" "музыкальный"]
+        "One-Handed": ["Одноручное" "одноручное"]
+        "Two-Handed": ["Двуручное" "двуручное"]
+    }
 })
 def.addLang("es", {
     name = "Español"

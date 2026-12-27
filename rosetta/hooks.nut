@@ -314,50 +314,33 @@ mod.queue(">mod_msu", function () {
 
 }, ::Hooks.QueueBucket.Late)
 
-// MSU looks for English words in a weapon's categories to get its types, and writes them there.
-// Many skills depend on the types, i.e. Reforged perks.
-local weaponWords = [
-    ["Axe", "Топор", "топор"],
-    ["Bow", "Лук", "лук"],
-    ["Cleaver", "Тесак", "тесак"],
-    ["Crossbow", "Арбалет", "арбалет"],
-    ["Dagger", "Кинжал", "кинжал"],
-    ["Firearm", "Пищаль", "пищаль"],
-    ["Flail", "Кистень", "кистень"],
-    ["Hammer", "Молот", "молот"],
-    ["Mace", "Булава", "булава"],
-    ["Polearm", "Древковое оружие", "древковое оружие"],
-    ["Sling", "Праща", "праща"],
-    ["Spear", "Копьё", "копьё"],
-    ["Sword", "Меч", "меч"],
-    ["Staff", "Посох", "посох"],
-    ["Throwing Weapon", "Метательное оружие", "метательное оружие"],
-    ["Musical Instrument", "Музыкальный инструмент", "музыкальный инструмент"],
-    ["One-Handed", "Одноручное", "одноручное"],
-    ["Two-Handed", "Двуручное", "двуручное"]
-]
+// MSU gets a weapon's types from its categories, looking for English words there. Many skills
+// depend on the types, i.e. Reforged perks.
 mod.queue(">mod_msu", ">mod_reforged", function () {
+    if (!::Hooks.hasMod("mod_msu") || def.active == null) return;
+    local words = Table.get(def.langs[def.active], "weaponWords");
+    if (words == null) return;
+
+    // MSU's own way to add words, it writes the last ones, so ours go first
+    if ("WeaponTypeCategoriesStrings" in ::Const.Items) {
+        local types = ::Const.Items.WeaponTypeCategoriesStrings;
+        local hands = ::Const.Items.WeaponHandedCategoriesStrings;
+        foreach (key, list in words) {
+            local known = key == "One-Handed" ? hands.OneHanded
+                        : key == "Two-Handed" ? hands.TwoHanded
+                        : types[::Const.Items.WeaponType[key]];
+            foreach (word in list) known.insert(0, word);
+        }
+        return;
+    }
     mod.hook("scripts/items/weapons/weapon", function (q) {
         q.buildWeaponTypeFromCategories = @(__original) function () {
             local categories = this.m.Categories;
-            foreach (word in weaponWords) {
-                // The game has both "Древковое оружие" and "Древковое"
-                local has = @(_ru) categories.find(split(_ru, " ")[0]) != null;
-                if (has(word[1]) || has(word[2])) this.m.Categories += "/" + word[0];
-            }
+            foreach (key, list in words)
+                foreach (word in list)
+                    if (categories.find(word) != null) this.m.Categories += "/" + key;
             __original();
             this.m.Categories = categories;
-        }
-        q.buildCategoriesFromWeaponType = @(__original) function () {
-            __original();
-            if (def.active != "ru") return;
-            local res = this.m.Categories;
-            foreach (word in weaponWords) {
-                local pos = res.find(word[0]);
-                if (pos == null) continue;
-                res = res.slice(0, pos) + word[pos == 0 ? 1 : 2] + res.slice(pos + word[0].len());
-            }
-            this.m.Categories = res;
         }
     })
 })

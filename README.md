@@ -264,6 +264,9 @@ A. Language registration is global so it should better be done in Rosetta itself
 })
 ```
 
+For MSU, and so Reforged's perks, to know weapon types in your language add `weaponWords` too, see
+the Russian ones in `rosetta/lang.nut`.
+
 B. Currently Rosetta autodetects language to activate it. One can also activate it programmatically with `::Rosetta.activate(<code>)`. There is no user interface to switch languages so far.
 
 C. Only strings originating from squirrel .nut files is possible to intercept and translate at this point. Any string added in js will require extra work from future Rosetta.

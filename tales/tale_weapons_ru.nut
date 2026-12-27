@@ -1,8 +1,11 @@
 // mode: campaign seed=bbtest-battle fresh=1
+// matrix: msu, tables
 // mods: mod_rosetta@dev stdlib@dev mod_reforged[default]==0.10.0
+//       tables: mod_msu[russian]==1.9.0
 // langs: ru
 
-// MSU gets a weapon's types from its categories, looking for English words there
+// MSU gets a weapon's types from its categories, looking for English words there. The Russian build
+// of MSU has tables of them, to be added to.
 local types = ::Const.Items.WeaponType;
 local function weapon(_name) {
     return ::new("scripts/items/weapons/" + _name);
@@ -81,20 +84,6 @@ test("types of the game's weapons are the same as in English", function (t) {
         }
     }
     t.eq(wrong, []);
-});
-
-test("categories rebuilt from the types are Russian", function (t) {
-    local rebuilt = function (_name, _types) {
-        local item = weapon(_name);
-        item.setWeaponType(_types);
-        return item.getCategories();
-    }
-    t.eq(rebuilt("arming_sword", types.Sword), "Меч, одноручное");
-    t.eq(rebuilt("greatsword", types.Polearm), "Древковое оружие, двуручное");
-    t.eq(rebuilt("light_crossbow", types.Crossbow), "Арбалет, двуручное");
-    local both = rebuilt("arming_sword", types.Sword | types.Dagger);
-    t.eq([both == "Меч/кинжал, одноручное", both == "Кинжал/меч, одноручное"].find(true) != null,
-        true, both);
 });
 
 test("Reforged's Long Reach works with a polearm and not with a sword", function (t) {
