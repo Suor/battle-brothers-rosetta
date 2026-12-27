@@ -1,5 +1,5 @@
 MOD_NAME = rosetta
-SOURCES = rosetta scripts
+SOURCES = rosetta scripts ui
 URL = https://www.nexusmods.com/battlebrothers/mods/802
 DISCORD = 1298592894235705344
 

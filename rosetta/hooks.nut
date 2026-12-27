@@ -11,6 +11,7 @@ local simpleGetter = @(__original) function () {
 def._translateSettingLabels <- function (_ret) {
     foreach (setting in _ret.settings)
         if ("labels" in setting) setting.labels = setting.labels.map(_);
+        else if ("array" in setting) setting.labels <- setting.array.map(_);
 }
 
 local function makeGetter(_field) {
@@ -311,6 +312,7 @@ mod.queue(">mod_msu", function () {
     // TODO: hook slider directly once it lands into MSU
     hookGetUIData(::MSU.Class.SettingsPage, def._translateSettingLabels);
     hookGetUIData(::MSU.Class.SettingsPanel);
+    ::Hooks.registerLateJS("ui/mods/rosetta/enum_setting.js");
 
 }, ::Hooks.QueueBucket.Late)
 
