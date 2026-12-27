@@ -482,6 +482,8 @@ def ref_code(code):
 def _code_key(code):
     return '\n'.join(line.strip().lstrip('/').lstrip() for line in code)
 
+_MULT_TEXT_RE = re.compile(r'<([\w.:]*colorizeMult)WithText(\(.*?\))>')
+
 def ref_en(opt):
     if opt in REF_PAIRS:
         return REF_PAIRS[opt]
@@ -489,6 +491,7 @@ def ref_en(opt):
     if not REF_RULES:
         return None
 
+    opt = _MULT_TEXT_RE.sub(r'<\1\2> <word>', opt)  # MSU's "[color=...]25%[/color] more"
     for key in _opt_keys(opt):
         for en_re, en, pair in REF_RULES.get(key, ()):
             if re.search(en_re, opt):

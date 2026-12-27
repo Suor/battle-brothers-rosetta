@@ -1184,6 +1184,19 @@ def _check(code, ref):
         return check(Path(tmpdir))
 
 
+def test_check_colorize_mult_with_text(clear_ref):
+    """It gives a colored number and a word: [color=...]25%[/color] more"""
+    code = '''q.getTooltip = function () {
+        ret.push({text = ::MSU.Text.colorizeMultWithText(this.getMult(), {InvertColor = true}) + " damage"});
+        ret.push({text = "Deal " + ::MSU.Text.colorizeMultWithText(this.m.Mult) + " damage"});
+    }'''
+    ref = '''
+        {mode = "pattern" en = "<v:val_tag> <w:word> damage" ru = "<v> <w:t?> урона"}
+        {mode = "pattern" en = "Deal <v:val_tag> <w:word> damage" ru = "Наносит на <v> <w:t?> урона"}
+    '''
+    assert _check(code, ref) == ([], [], [])
+
+
 def test_check_file_list(clear_ref):
     import tempfile
     from pathlib import Path
