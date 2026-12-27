@@ -15,3 +15,29 @@ test("a string is translated before its links are parsed", function (t) {
     t.eq(parse("Rosetta tale: gain a [turn|Concept.Turn]"),
          parse("Сказ Rosetta: получает [ход|Concept.Turn]"));
 });
+
+test("headers of Unified Perk Descriptions are translated", function (t) {
+    add([{en = "Passive", ru = "Свойства"}, {en = "Rosetta tale heading", ru = "Заголовок"}]);
+    local text = ::UPD.getDescription({Effects = [{
+        Type = ::UPD.EffectType.Passive, Name = "Rosetta tale heading", Description = ["1"]
+    }]});
+    t.eq(text, "\n[color=#4f1800][u]Свойства: Заголовок[/u][/color]\n• 1");
+});
+
+test("a text composed before its pairs are added is translated by lines", function (t) {
+    local info = @() {Fluff = "Rosetta tale fluff", Requirement = "Rosetta tale hammer", Effects = [{
+        Type = ::UPD.EffectType.Active, Description = ["Rosetta tale gives [b]5[/b]"]
+    }]};
+    local text = ::UPD.getDescription(info());
+    add([{en = "Requires", ru = "Нужен"}, {en = "Active", ru = "Приём"},
+         {en = "Rosetta tale fluff", ru = "Присказка"}, {en = "Rosetta tale hammer", ru = "Молот"},
+         {mode = "pattern", en = "Rosetta tale gives <n:int_tag>", ru = "Даёт <n>"}]);
+    t.eq(::Rosetta.translateUPD(text), ::UPD.getDescription(info()));
+    t.eq(::Rosetta.translateUPD(text), "[color=" + ::Const.UI.Color.NegativeValue
+        + "][u]Нужен:[/u][/color][color=" + ::Const.UI.Color.NegativeValue + "] Молот[/color]\n"
+        + "Присказка\n\n[color=#000ec1][u]Приём:[/u][/color]\n• Даёт [b]5[/b]");
+    // Without a fluff and a requirement a text starts with an empty line
+    t.eq(::Rosetta.translateUPD("\n[color=#000ec1][u]Active:[/u][/color]\n"
+            + "• Rosetta tale gives [b]5[/b]"),
+        "\n[color=#000ec1][u]Приём:[/u][/color]\n• Даёт [b]5[/b]");
+});

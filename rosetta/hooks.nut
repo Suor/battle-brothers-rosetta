@@ -2,7 +2,7 @@
 // out there both in vanilla and mods, which concats and wraps those a lot. The rest are intercepted
 // at squirrel - js border mostly.
 local def = ::Rosetta, mod = def.mh, _ = def._;
-local Table = ::std.Table, Str = ::std.Str;
+local Table = ::std.Table, Str = ::std.Str, Re = ::std.Re;
 
 local simpleGetter = @(__original) function () {
     return _(__original());
@@ -390,7 +390,38 @@ mod.queue(">mod_upd", "<mod_reforged", function () {
             if (val != "") _info[key] = _(val);
         }
         if ("Effects" in _info)
-            foreach (effect in _info.Effects) effect.Description.apply(_);
+            foreach (effect in _info.Effects) {
+                effect.Description.apply(_);
+                if ("Name" in effect) effect.Name = _(effect.Name);
+            }
         return UPD_getDescription(_info);
     }
+
+    local getHeaderString = ::UPD.Strings.getHeaderString;
+    ::UPD.Strings.getHeaderString = function (_type) {
+        return _(getHeaderString.call(this, _type));
+    }
 })
+
+// UPD composes the texts of vanilla perks as it loads, before there are any pairs
+local lineRe = regexp(@"([^\n]+)");
+def.translateUPD <- function (_text) {
+    if (_text.find("[u]") == null) return _text;
+    local requirement = "[color=" + ::Const.UI.Color.NegativeValue + "] ", close = "[/color]";
+    return Re.replace(_text, lineRe, function (line) {
+        if (Str.startswith(line, "• ")) return "• " + _(Str.cutprefix(line, "• "));
+        if (line.find("[u]") == null) return _(line);
+        foreach (header in ::UPD.Strings.HeaderString)
+            line = Str.replace(line, "[u]" + header + ":", "[u]" + _(header) + ":");
+        local pos = line.find(requirement);
+        if (pos == null) return line;
+        pos += requirement.len();
+        return line.slice(0, pos) + _(Str.cutsuffix(line.slice(pos), close)) + close;
+    });
+}
+mod.queue(function () {
+    if (!("UPD" in getroottable())) return;
+    foreach (key, text in ::Const.Strings.PerkDescription)
+        ::Const.Strings.PerkDescription[key] = def.translateUPD(text);
+    foreach (perk in ::Const.Perks.LookupMap) perk.Tooltip = def.translateUPD(perk.Tooltip);
+}, ::Hooks.QueueBucket.Last);
