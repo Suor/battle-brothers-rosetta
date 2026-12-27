@@ -2,7 +2,7 @@
 // matrix: vanilla, reforged, hardened, legends-19, legends-20
 // mods: mod_rosetta@dev stdlib@dev
 //       reforged: mod_reforged
-//       hardened: mod_hardened
+//       hardened: mod_hardened[default]
 //       19: mod_legends~=19.4
 //       20: mod_legends
 
