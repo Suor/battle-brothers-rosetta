@@ -155,6 +155,19 @@ The extractor generates placeholder syntax like `<positive(Greatly)>` or `<this.
 }
 ```
 
+**Links of Nested Tooltips** — a string passed to `parseString()` whole is translated before that,
+so keep its links as they are in the code, translating the text in them. A name put for `$ $`
+is translated by its own pair:
+
+```squirrel
+// Code: parseString("Gain " + colorPositive("+10%") + " [Resolve|Concept.Bravery]")
+{
+    mode = "pattern"
+    en = "Gain <v:val_tag> [Resolve|Concept.Bravery]"
+    ru = "Даёт <v> к [решимости|Concept.Bravery]"
+}
+```
+
 **Colorized value that does NOT need translation** (numbers, percentages) — use `_tag` compound types:
 
 ```squirrel

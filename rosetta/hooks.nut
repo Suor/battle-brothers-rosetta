@@ -336,6 +336,23 @@ mod.queue(">mod_msu", function () {
 
 }, ::Hooks.QueueBucket.Late)
 
+// Nested Tooltips: once parsed, links like "[turn|Concept.Turn]" are unreadable digits, so strings
+// are translated before that and pairs have the links as the code does
+mod.queue(">mod_nested_tooltips", "<mod_reforged", function () {
+    if (!::Hooks.hasMod("mod_nested_tooltips")) return;
+    local cls = ::MSU.Class.TooltipsModAddon;
+
+    local parseString = cls.parseString;
+    cls.parseString <- function (_string, _prefix = "") {
+        return parseString.call(this, _(_string), _prefix);
+    }
+    // The name put for "$ $" in "[$ $|Skill+taunt]"
+    local generateText = cls.__generateNestedTextFromObj;
+    cls.__generateNestedTextFromObj <- function (_field, _key, _extraData) {
+        return _(generateText.call(this, _field, _key, _extraData));
+    }
+})
+
 // Unified Perk Descriptions
 mod.queue(">mod_upd", "<mod_reforged", function () {
     if (!("UPD" in getroottable())) return
