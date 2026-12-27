@@ -181,6 +181,27 @@ is translated by its own pair:
 }
 ```
 
+**Zero without a color** — MSU's `colorize...()` functions leave a zero plain, so `:val_tag` and
+`:int_tag` don't match it. If the code may show one, add a second pair with the zero as text:
+
+```squirrel
+// Code: colorizeMult(mult) + " [Resolve|Concept.Bravery]"
+// Output: [color=#...]15%[/color] [Resolve|Concept.Bravery], or 0% [Resolve|Concept.Bravery]
+{
+    mode = "pattern"
+    en = "<v:val_tag> [Resolve|Concept.Bravery]"
+    ru = "<v> к [решимости|Concept.Bravery]"
+}
+{
+    en = "0% [Resolve|Concept.Bravery]"
+    ru = "0% к [решимости|Concept.Bravery]"
+    skip_unmatched = true  // rosetta -c doesn't see it in the code
+}
+```
+
+Don't replace `:val_tag` with `:str` for that: a pattern with no words outside its captures and
+links is tried on every string without a translation, and `:str` makes that slow.
+
 **Colorized dynamic value** (variable content) — use `:str_tag`:
 
 ```squirrel
