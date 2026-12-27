@@ -562,6 +562,9 @@ def test_bad_pattern_captures():
         == ["<this.m.Name>", "<this.m.RageStacks>"]
     assert _bad_pattern_captures("Costs [b]<cost:int_tag>[/b] AP to switch.") == []
     assert _bad_pattern_captures("<actor:str_tag> heals <target:str_tag> for <hp:int> HP.") == []
+    # :val takes the percent sign itself
+    assert _bad_pattern_captures("Garrison: <v:val>%") == ["<v:val>%"]
+    assert _bad_pattern_captures("Garrison: <v:int>% of <n:val>") == []
 
 
 def test_load_ref_flags_raw_hint_pattern(clear_ref):

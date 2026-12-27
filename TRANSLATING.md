@@ -121,6 +121,8 @@ The extractor generates placeholder syntax like `<positive(Greatly)>` or `<this.
 | `:val_tag` | `[color=#8f1e1e]-15%[/color]`                    | `<bonus:val_tag>` |
 | `:str_tag` | `[color=#1e468f]Hans the Breaker[/color]`        | `<name:str_tag>`  |
 
+`:val` takes the percent sign itself, so `<v:val>%` never matches: write `<v:val>` or `<v:int>%`.
+
 ### How to reference captures in `ru`
 
 - **Without type** `<name>` — insert the captured value as-is

@@ -309,7 +309,8 @@ def _bad_pattern_captures(en):
     # The runtime only accepts <name:type> captures (patternRe in rosetta/core.nut). Any other
     # angle-bracketed bit is a raw extractor hint like <item.getName()> that silently degrades
     # to literal text at runtime and never matches - the regex-vs-hint check can't see this.
-    return _HINT_RE.findall(_CAPTURE_RE.sub('', en))
+    # Neither does a "%" after :val, which takes it.
+    return re.findall(r'<\w+:val>%', en) + _HINT_RE.findall(_CAPTURE_RE.sub('', en))
 _SKIP_UNMATCHED_RE = re.compile(r'\bskip_unmatched\s*=\s*true\b')
 KNOWN_WORDS = set()  # words seen in any en/no_en (mod + silent pack), for PARTIAL check
 
