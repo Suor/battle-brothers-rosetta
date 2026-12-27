@@ -327,6 +327,7 @@ def load_ref(ref_file, silent=False):
             REF_INFO["text"] = text
             if version := re_find(r'\bmod\s*=\s*\{[^}]*\bversion\s*=\s*"?([\d.]+)', text):
                 REF_INFO["version"] = version
+        text = _JS_ADD_RE.sub('', text)
         # The namespaces known from the def, to tell a misspelled one in a pair
         head = text.partition("local pairs")[0]
         known_ns = ["vanilla", *_ns_names(head), *re.findall(r'\bid\s*=\s*"([^"]+)"', head)]
@@ -394,6 +395,9 @@ def load_ref(ref_file, silent=False):
                 if level > 0:
                     meat = True
 
+# Written by hand, only .nut sources are looked into
+_JS_ADD_RE = re.compile(r'::Rosetta\.add\(\s*\w+\s*,\s*\{[^}]*\bjs\s*=\s*true\b[^}]*\}\s*,\s*\['
+                        r'.*?\n\s*\]\s*\)\s*;?', re.DOTALL)
 _COND_ADD_RE = re.compile(r'::Rosetta\.add\(\s*\w+\s*,\s*"([^"]*)"\s*,\s*\[')
 _ADD_END_RE = re.compile(r'\n\s*\]\s*\)\s*;?')
 
@@ -564,9 +568,10 @@ def nut_files(paths):
 def extract_with_ref(path):
     pieces = []
     extract_files(nut_files([path]), out=pieces.append)
+    js_blocks = _JS_ADD_RE.findall(REF_INFO["text"])
     version, ref_version = _sources_version([path]), REF_INFO["version"]
     if version is None or ref_version is None:
-        return '\n'.join(pieces) + '\n'
+        return '\n'.join(pieces + js_blocks) + '\n'
 
     # A new string is bounded below by the version it was first seen in, a gone one above by the one
     # it was first missed in: an unseen version in between keeps the old pairs and gets no new ones
@@ -597,7 +602,7 @@ def extract_with_ref(path):
     out = [_ref_header(version) or pieces[0]] + groups.pop(None) + [NUT_FOOTER]
     for cond, group in groups.items():
         out += [f'::Rosetta.add(rosetta, "{cond}", ['] + group + [']);']
-    return '\n'.join(out) + '\n'
+    return '\n'.join(out + js_blocks) + '\n'
 
 def _block_en(piece):
     if m := re.search(r'(?:^|\{)\s*en\s*=\s*("(?:[^"\\]|\\.)+")', piece, re.MULTILINE):

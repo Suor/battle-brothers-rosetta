@@ -1456,3 +1456,30 @@ def test_ref_new_version_regroups(clear_ref, tmp_path):
             }
         ]);
     ''') % (tmp_path / "m.nut")
+
+JS_BLOCK = dedent('''\
+    ::Rosetta.add(rosetta, {js = true, versions = "<1.3.0"}, [
+        // A screen's button
+        {
+            en = "Leave [it]"
+            ru = "Выйти"
+        }
+    ]);''')
+
+def test_check_skips_js_pairs(clear_ref, tmp_path):
+    (tmp_path / "m.nut").write_text('a = "Stays"; b = "Leave [it]"')
+    load_ref(io.StringIO(VERSIONED_REF + JS_BLOCK))
+    SEEN.clear()
+    OPTS['version'] = "1.2.0"
+    new_blocks, unmatched_blocks, _ = check(tmp_path)
+    assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Leave [it]"]
+    assert [re.search(r'en = "(.*)"', b).group(1) for b in unmatched_blocks] == ["Goes away"]
+
+@pytest.mark.parametrize("ref", [VERSIONED_REF, 'local pairs = []\n::Rosetta.add(rosetta, pairs);\n'])
+def test_ref_keeps_js_pairs(clear_ref, tmp_path, ref):
+    (tmp_path / "m.nut").write_text('a = "Stays"')
+    load_ref(io.StringIO(ref + JS_BLOCK))
+    OPTS['version'] = "1.3.0"
+    out = extract_with_ref(tmp_path / "m.nut")
+    assert out[out.index("::Rosetta.add(rosetta, {"):] == JS_BLOCK + "\n"
+    assert out.count("Leave [it]") == 1
