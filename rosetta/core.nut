@@ -230,6 +230,7 @@ Table.extend(def, {
         return set;
     })()
     function _stripTags(_str) {
+        if (_str.find("[") == null && _str.find("<") == null && _str.find("&") == null) return _str;
         return Re.replace(_str, tagsRe, " ");
     }
     function _ruleKey(_pat) {
@@ -272,6 +273,7 @@ Table.extend(def, {
         local rule = clone _pair;
         rule.ns <- _ns;
         rule.parts <- parsePattern(_pair.en);
+        rule.lit <- _longestLiteral(rule.parts);
         // Q: maybe still need original string outs for debugging?
         foreach (key, val in _pair) {
             if (key == _lang || key.len() == 2 && key[0] == 'n' && key != "ns")
@@ -279,6 +281,13 @@ Table.extend(def, {
         }
         validateRule(_lang, rule);
         return rule;
+    }
+    // Any string lacking it can't match, a single find() is far cheaper than matchParts()
+    function _longestLiteral(_parts) {
+        local ret = null;
+        foreach (p in _parts)
+            if (typeof p == "string" && (ret == null || p.len() > ret.len())) ret = p;
+        return ret;
     }
     function parsePattern(_pat) {
         return Re.all(_pat, patternRe).map(
@@ -343,6 +352,7 @@ Table.extend(def, {
     }
     asciiRe = regexp(@"[ -~]+")
     function _strKeys(_str) {
+        if (!wordRe.search(_str)) return [];
         local full = _clean(_str);
         if (!wordRe.search(full)) return [];
         // Split with non-ascii parts in case a string is partially translated
@@ -404,6 +414,7 @@ Table.extend(def, {
         //       then added order
         foreach (key in _iterKeys(_str)) {
             foreach (rule in Table.get(amap.rules, key, [])) {
+                if (rule.lit != null && _str.find(rule.lit) == null) continue;
                 if (rule == _skip_rule) continue; // Protect against split rule stack overflow
                                                   // TODO: nicer way to do this?
                 if (Stats.enabled) {
@@ -482,6 +493,7 @@ Table.extend(def, {
                 // the engine's regexp never matches at the end of input, even an empty one
                 matches[p.name] <- "";
             } else if (p.sub != "str") {
+                if (pos == sn || !_mayStart(p.sub, _str[pos])) return null;
                 local re = subRes[p.sub];
                 local m = re.search(_str, pos);
                 if (m == null || m.begin != pos) return null;
@@ -524,6 +536,12 @@ Table.extend(def, {
             }
         }
         return pos == sn ? matches : null;
+    }
+    // A failing search goes on up to the string's end, so a wrong first char is told without it
+    function _mayStart(_sub, _char) {
+        if (_sub == "int" || _sub == "val")
+            return _char >= '0' && _char <= '9' || _char == '+' || _char == '-';
+        return _sub == "word" || _sub == "line" || _char == '[';
     }
     function plural(_s) {
         local n;

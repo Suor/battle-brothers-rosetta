@@ -677,6 +677,18 @@ def.matchParts = matchParts;
 assertEq(res, [many, "глаз" + Str.join("", ok.map(@(_) " Гильдера"))]);
 
 
+// A capture after a :str is looked for at each place, a sign and a tag may start it
+setup([
+    {mode = "pattern", en = "<who:str> has <n:int>", ru = "У <who> <n>"}
+    {mode = "pattern", en = "<who:str> gets <n:val> luck", ru = "<who> получает <n> удачи"}
+    {mode = "pattern", en = "<who:str> pays <n:int_tag>", ru = "<who> платит <n>"}
+]);
+assertTr("Who has what has -5", "У Who has what -5");
+assertTr("Bro has ", "Bro has ");
+assertTr("Bro gets some gets +1,500% luck", "Bro gets some получает +1,500% удачи");
+assertTr("Bro pays all pays [b]5[/b]", "Bro pays all платит [b]5[/b]");
+
+
 // setup({
 //     mode = "pattern"
 //     en = "Level <lvl:int>, Health <hp:val>%" // val slurps %
