@@ -418,7 +418,13 @@ def.translateUPD <- function (_text) {
 }
 mod.queue(function () {
     if (!("UPD" in getroottable())) return;
+    // A perk's tooltip is mostly its description
+    local seen = {};
+    local function translate(_text) {
+        if (!(_text in seen)) seen[_text] <- def.translateUPD(_text);
+        return seen[_text];
+    }
     foreach (key, text in ::Const.Strings.PerkDescription)
-        ::Const.Strings.PerkDescription[key] = def.translateUPD(text);
-    foreach (perk in ::Const.Perks.LookupMap) perk.Tooltip = def.translateUPD(perk.Tooltip);
+        ::Const.Strings.PerkDescription[key] = translate(text);
+    foreach (perk in ::Const.Perks.LookupMap) perk.Tooltip = translate(perk.Tooltip);
 }, ::Hooks.QueueBucket.Last);
