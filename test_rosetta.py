@@ -1257,11 +1257,12 @@ def test_check_zip(clear_ref, tmp_path):
     new_blocks, _, _ = check(tmp_path / "mod_x.zip")
     assert [re.search(r'en = "(.*)"', b).group(1) for b in new_blocks] == ["Fresh one", "Fresh two"]
 
-def test_check_skips_tales(clear_ref, tmp_path):
+@pytest.mark.parametrize("tests_dir", ["tales", "tests"])
+def test_check_skips_tests(clear_ref, tmp_path, tests_dir):
     (tmp_path / "scripts").mkdir()
-    (tmp_path / "tales").mkdir()
+    (tmp_path / tests_dir).mkdir()
     (tmp_path / "scripts" / "a.nut").write_text('local x = "Fresh one";')
-    (tmp_path / "tales" / "tale_a.nut").write_text('test("a test name", function (t) {});')
+    (tmp_path / tests_dir / "tale_a.nut").write_text('test("a test name", function (t) {});')
     load_ref(io.StringIO('local pairs = []'))
     SEEN.clear()
     new_blocks, _, _ = check(tmp_path)
