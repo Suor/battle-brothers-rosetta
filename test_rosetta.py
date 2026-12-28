@@ -347,6 +347,14 @@ def test_no_semicolon():
               ::mods_queue(mod.ID, ">msu", function () {})'''
     assert list_en(code) == []
 
+def test_string_keys():
+    code = 'local names = {"1" : "Hi " + name, "2" : "Bye " + name}'
+    assert list_en(code) == ['Hi <name>', 'Bye <name>']
+
+def test_array_without_commas():
+    code = 'local names = ["none" 1 2 "Hi " + name f(x) "Bye " + name]'
+    assert list_en(code) == ['none', 'Hi <name>', 'Bye <name>']
+
 def test_slash_in_text():
     code = 'local a = "Event/contract chance", b = "ui/icons/money", c = "gfx/" + name + "/big one.png";'
     assert list_en(code) == ['Event/contract chance']

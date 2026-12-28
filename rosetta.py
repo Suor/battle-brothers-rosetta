@@ -1033,6 +1033,7 @@ FIRST_ARG_STOP_RE = re.compile(
 FORMAT_FUNCS_RE = r'\b(getColorized\w*|Text.\w+|green|red|color|format)'
 
 
+VALUE_OPS = {'str', 'num', 'ref'}
 REWIND_PARENS = {')': '(', ']': '[', '}': '{'}
 
 def rewinds(stream):
@@ -1047,9 +1048,13 @@ def _rewinds(stream):
         elif tok.val in {None, ';', '+=', '=', '<-', '&&', '||', 'throw', 'return'}:
             yield i
             break
-        elif tok.val in {',', '['}:
+        elif tok.val in {',', '[', ':'}:
+            yield i
+        elif tok.op in VALUE_OPS and prev.op in VALUE_OPS:  # commas are optional in arrays
             yield i
         elif tok.val in REWIND_PARENS:
+            if prev.op in VALUE_OPS:
+                yield i
             close = i
             i = _rewind_parens(stream, i, tok)
             if tok.val == ')' and stream.peek(-i - 1).val == '@':  # lambda body acts as return
