@@ -689,6 +689,14 @@ assertTr("Bro gets some gets +1,500% luck", "Bro gets some получает +1,5
 assertTr("Bro pays all pays [b]5[/b]", "Bro pays all платит [b]5[/b]");
 
 
+// Words of any language make a key, their parts next to a capture don't
+assertEq(def._ruleKey("Орда <name:str>"), "Орда");
+assertEq(def._ruleKey("<name:str>ов было <n:int>"), "было");
+assertEq(def._ruleKey("Не<name:str>"), "");
+setup([{mode = "pattern", en = "<name:str>ов было <n:int>", ru = "<n> <name>ов"}]);
+assertTr("Волков было 5", "5 Волков");
+
+
 // setup({
 //     mode = "pattern"
 //     en = "Level <lvl:int>, Health <hp:val>%" // val slurps %

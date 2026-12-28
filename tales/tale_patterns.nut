@@ -16,3 +16,9 @@ test("a string goes up to a tag right after it", function (t) {
     t.eq(::Rosetta.translate("Grants [color=#135213]Dodge[/color] for free"),
         "Даёт [color=#135213]Dodge[/color] даром");
 });
+
+test("words of any language make a key, their parts next to a capture don't", function (t) {
+    local key = @(s) ::Rosetta._ruleKey(s);
+    t.eq([key("Орда <name:str>") key("<name:str>ов было <n:int>") key("Не<name:str>")],
+        ["Орда" "было" ""]);
+});

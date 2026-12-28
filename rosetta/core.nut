@@ -221,7 +221,7 @@ Table.extend(def, {
     // img + imgtooltip + reforged refs + bbcode + HTML entities + HTML tags
     tagsRe = regexp(@"\[img[^\]]*\][^\[]+\[/img\w*\]|\[[0-9=]+\][^\[]+\.png\[/[0-9=]+\]|\[[^\]]+]|&\w+;|<[^>]+>")
     // drop partial words adjacent to patterns
-    patternKeyRe = regexp(@"([\w!-;=?-~]*)<\w+:(\w+)>([\w!-;=?-~]*)")
+    patternKeyRe = regexp(@"([^ \t\n<>]*)<\w+:(\w+)>([^ \t\n<>]*)")
     stop = (function () {
         local set = {};
         foreach (w in split("a the of in at to as is be are do has have having not and or"
@@ -234,18 +234,18 @@ Table.extend(def, {
         return Re.replace(_str, tagsRe, " ");
     }
     function _ruleKey(_pat) {
-        local str = Re.replace(_pat, patternKeyRe, function (_prefix, _sub, _suffix) {
+        // [^...]* at the very end goes past it in the original game, hence a space
+        local str = Re.replace(_pat + " ", patternKeyRe, function (_prefix, _sub, _suffix) {
             return _sub == "tag" || Str.endswith(_sub, "_tag")
                 ? (_prefix || "") + " " + (_suffix || "") : "";
         })
-        return resume _iterKeys(str);
+        // skip stop words, numbers and control chars, a non-ascii char is negative
+        foreach (w in _words(str))
+            if (!(w in stop) && (w[0] < 0 || w[0] > ' ' && w[0] < '0' || w[0] > '9')) return w;
+        return "";
     }
-    // TODO: return longer words first
-    function _iterKeys(_str) {
-        local words = split(strip(_stripTags(_str).tolower()), " \n")
-        // skip stop words, numbers and control chars
-        foreach (w in words) if (!(w in stop) && (w[0] > ' ' && w[0] < '0' || w[0] > '9')) yield w;
-        yield "";
+    function _words(_str) {
+        return split(strip(_stripTags(_str).tolower()), " \n");
     }
 
     patternRe = regexp(@"([^<]+)|<(\w+):(\w+)>")
@@ -412,8 +412,11 @@ Table.extend(def, {
         if (_memo == null) _memo = {};
         // TODO: think of rules priority, now it's mixed whichever gets the first key,
         //       then added order
-        foreach (key in _iterKeys(_str)) {
-            foreach (rule in Table.get(amap.rules, key, [])) {
+        local keys = _words(_str);
+        keys.push("");
+        foreach (key in keys) {
+            if (!(key in amap.rules)) continue;
+            foreach (rule in amap.rules[key]) {
                 if (rule.lit != null && _str.find(rule.lit) == null) continue;
                 if (rule == _skip_rule) continue; // Protect against split rule stack overflow
                                                   // TODO: nicer way to do this?
