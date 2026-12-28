@@ -408,8 +408,12 @@ def.translateUPD <- function (_text) {
     return Re.replace(_text, lineRe, function (line) {
         if (Str.startswith(line, "• ")) return "• " + _(Str.cutprefix(line, "• "));
         if (line.find("[u]") == null) return _(line);
-        foreach (header in ::UPD.Strings.HeaderString)
-            line = Str.replace(line, "[u]" + header + ":", "[u]" + _(header) + ":");
+        foreach (header in ::UPD.Strings.HeaderString) {
+            local start = "[u]" + header + ":";
+            if (line.find(start) == null) continue;
+            line = Str.replace(line, start, "[u]" + _(header) + ":");
+            break;
+        }
         local pos = line.find(requirement);
         if (pos == null) return line;
         pos += requirement.len();
