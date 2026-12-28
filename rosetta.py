@@ -167,6 +167,11 @@ def run_check(*paths):
     version, ref_version = _sources_version(paths), REF_INFO["version"]
     stale = version and ref_version and cmp_version(version, ref_version) > 0
 
+    if no_word := [en for en, block in REF_ALL_BLOCKS.items() if _RULE_RE.search(block) and _no_word(en)]:
+        out(yellow("NO WORD (a whole one, outside of captures: tried on every string, may translate a wrong one):"))
+        for en in no_word:
+            out("    " + nutstr(en))
+
     if new_blocks or unmatched_blocks or partial_blocks or DUP_BLOCKS or BROKEN \
             or OUT_OF_RANGE_BLOCKS or STALE_CODE_BLOCKS or stale:
         print(yellow(f"CHECK: {OPTS['check']}"), file=sys.stderr)
@@ -514,13 +519,20 @@ def _strip_tags(s):
     s = IMG_RE.sub(' ', s)
     return TAGS_RE.sub(' ', s)
 
-def _rule_key(pat):
+def _rule_words(pat):
     def repl(m):
         prefix, sub, suffix = m.groups()
         return f'{prefix} {suffix}' if sub == 'tag' or sub.endswith('_tag') else ' '
 
-    s = PATTERN_KEY_RE.sub(repl, pat)
-    return first(_iter_keys(s))
+    return _iter_keys(PATTERN_KEY_RE.sub(repl, pat))
+
+def _rule_key(pat):
+    return first(_rule_words(pat))
+
+def _no_word(pat):
+    # The game doesn't look a pattern up by a link's words, still they make it match only what it should
+    s = re.sub(r'\[([^][|]+)\|[^][]+\]', r' \1 ', pat)
+    return bool(_CAPTURE_RE.search(pat)) and not any(re.search(r'\w', w) for w in _rule_words(s))
 
 def _opt_keys(opt):
     s = re.sub(fr'<[\w.:]*{FORMAT_FUNCS_RE}\(([^)]*)\)>', r' \2 ', opt)

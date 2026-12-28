@@ -689,6 +689,15 @@ def test_load_ref_capture_with_mode_or_plural_not_flagged(clear_ref):
     assert BROKEN == {}
 
 
+def test_check_warns_of_no_word(clear_ref, tmp_path, capsys):
+    ens = ["of <town:str>", "<n:int> time<_:str>", "<name:str> (x<n:int>)", "Орда <name:str>",
+           "<v:val_tag> [Reach|Concept.Reach]", "<who:str_tag>Dodge <n:int>", "of course"]
+    load_ref(io.StringIO("local pairs = [\n" + "\n".join(
+        '{\nmode = "pattern"\nen = "%s"\nru = "Да"\nskip_unmatched = true}' % en for en in ens) + "\n]"))
+    run_check(tmp_path)
+    assert re.findall('^    "(.*)"', capsys.readouterr().err, re.M) == ens[:3]
+
+
 def test_load_ref_proper_pattern_not_flagged(clear_ref):
     load_ref(io.StringIO(dedent('''\
         local pairs = [
