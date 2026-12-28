@@ -1369,6 +1369,16 @@ def test_check_fails_on_unparsed_files(clear_ref, monkeypatch):
             run_check(tmpdir)
     assert e.value.code == 2
 
+def test_check_fails_on_unparsed_strings(clear_ref, tmp_path, monkeypatch):
+    monkeypatch.setitem(OPTS, 'failfast', False)
+    (tmp_path / "a.nut").write_text('local x = ["Iron", 2 . "Steel"];')
+    load_ref(io.StringIO(
+        'local pairs = [{en = "Iron" ru = "Железо"}\n{en = "Steel" ru = "Сталь"}]'))
+    SEEN.clear()
+    with pytest.raises(SystemExit) as e:
+        run_check(tmp_path)
+    assert e.value.code == 2
+
 def test_check_skip_unmatched(clear_ref):
     """A pair for a string glued at runtime is never extracted, `skip_unmatched = true` says it's expected"""
     new_blocks, unmatched_blocks, partial_blocks = _check(

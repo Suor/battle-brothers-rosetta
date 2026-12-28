@@ -944,6 +944,8 @@ def extract_expr(stream, lines, filename=None):
         if failed:
             where = '%s:%d' % (filename, tok.n) if filename else 'line %d' % tok.n
             error('FAILED TO PARSE around %s, %s' % (str(tok), where))
+            if filename not in FAILED_FILES:
+                FAILED_FILES.append(filename)
 
         # If we failed to parse then simply use string as is
         stream.pos = prev_pos
