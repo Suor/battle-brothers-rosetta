@@ -354,6 +354,36 @@ If you can't modify the mod's code, add a hook. Where it goes depends on who sho
   contact its author
 - the mod's own screen: in the translation mod, next to the pairs
 
+### Strings written in JS
+
+Labels of buttons, titles and such are often written right in a mod's `.js` files and never come
+through Squirrel. These have pairs of their own, in a separate block of the same file:
+
+```squirrel
+::Rosetta.add(rosetta, pairs);
+::Rosetta.add(rosetta, {js = true}, [
+    // The settings screen, settings_screen.js
+    {
+        en = "Save"        // createTextButton("Save", ...)
+        ru = "Сохранить"
+    }
+    {
+        en = "Info Popup"  // $('<div class="title">Info Popup</div>')
+        ru = "Сообщения"
+    }
+]);
+::Rosetta.add(rosetta, {js = true, versions = "<1.3.2"}, [ ... ]);  // for some versions only
+```
+
+- Write them by hand: the extractor doesn't read `.js`. `-c` doesn't check these blocks, `-r` keeps
+  them as they are. Look for `createTextButton`, `changeButtonText`, `createDialog`, `.html(`,
+  `.text(` and texts within `$('<div ...>')`.
+- Give a text without the tags around it.
+- Only whole texts are matched, there are no patterns, plurals nor ids. A text with a number or
+  tags inside, like `numMods + " mods checked"`, needs a hook in JS, in the translation mod.
+- A pair works in all the mods, so mind short words: "Leave" is translated the same everywhere.
+- Never put there a string coming from Squirrel, it's translated by the usual pairs.
+
 ## Step 6: Handle Strings NOT Worth Translating
 
 Some extracted strings should be skipped. To tell the extractor to ignore them on future runs, leave a commented-out `en` line:
