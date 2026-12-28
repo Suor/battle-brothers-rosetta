@@ -494,7 +494,7 @@ Table.extend(def, {
                 }
                 local next = _parts[i + 1], re;
                 if (typeof next == "table") {
-                    assert(next.sub != "str", "Should be prevented by rule validation")
+                    assert(next.sub != "str"); // Rule validation prevents it
                     re = subRes[next.sub];
                 }
 
