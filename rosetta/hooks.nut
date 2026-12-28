@@ -24,6 +24,18 @@ local function makeGetter(_field) {
 mod.queue(@() def.addPending(), ::Hooks.QueueBucket.First);
 mod.queue(@() def.checkNs(), ::Hooks.QueueBucket.Last);
 
+// The last file: Modern Hooks waits only for it before creating the screens
+mod.queue(function () {
+    local connection = ::Hooks.JSConnection, resumeOnInit = connection.resumeOnInit;
+    connection.resumeOnInit = function () {
+        // By the same channel as the screens are created, a reply to the page may come after them
+        this.m.JSHandle.asyncCall("setRosettaPairs",
+            Table.get(def.maps, def.active, {js = {}}).js);
+        return resumeOnInit.call(this);
+    }
+    ::Hooks.registerJS("ui/mods/rosetta/rosetta.js");
+}, ::Hooks.QueueBucket.Last);
+
 mod.queue("<mod_msu", function () {
     mod.hook("scripts/items/item", function (q) {
         // q.getName = simpleGetter;

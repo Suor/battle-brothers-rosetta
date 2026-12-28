@@ -33,6 +33,15 @@ assertEq("ru" in def.maps, false);
 def.addPending();
 assertEq([def.translate("never"), def.translate("late")], ["never", "поздно"]);
 
+// Pairs for JS are only for the page
+setup({en = "Stay", ru = "Остаться"});
+def.add(rosetta, {js = true}, [{en = "Leave", ru = "Уйти"}]);
+def.add(rosetta, {js = true, versions = "<0.1"}, [{en = "Gone", ru = "Ушло"}]);
+def.add(rosetta, {versions = ">=0.1"}, [{en = "Here", ru = "Здесь"}]);
+assertEq(def.maps.ru.js, {Leave = "Уйти"});
+assertEq([def.translate("Leave"), def.translate("Stay"), def.translate("Here")],
+         ["Leave", "Остаться", "Здесь"]);
+
 // A block with a version condition is loaded only for a matching installed version
 ::Hooks.register("mod_t", "1.2.0", "T");
 local modT = {mod = {id = "mod_t", version = "1.2.0"}, lang = "ru"};

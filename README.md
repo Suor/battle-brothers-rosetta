@@ -8,7 +8,7 @@ This is a framework mod aimed to facilitate translating Battle Brother mods to v
 - untie translation cycle from mod release cycle
 - flexibility of packaging: bundle with mod, separate mod, translations pack
 
-Currently all the translation is done in squirrel by intercepting strings either at the squirrel/js border or earlier if that is easier to implement.
+Translation is done in squirrel by intercepting strings either at the squirrel/js border or earlier if that is easier to implement. Strings written in js are translated there, by pairs of their own.
 
 <!-- MarkdownTOC autolink="true" levels="1,2,3" autoanchor="false" start="here" -->
 
@@ -269,7 +269,13 @@ the Russian ones in `rosetta/lang.nut`.
 
 B. Currently Rosetta autodetects language to activate it. One can also activate it programmatically with `::Rosetta.activate(<code>)`. There is no user interface to switch languages so far.
 
-C. Only strings originating from squirrel .nut files is possible to intercept and translate at this point. Any string added in js will require extra work from future Rosetta.
+C. Strings written in js need pairs of their own. These are literal only, no patterns nor plurals, and are written by hand, the extractor doesn't read js:
+
+```squirrel
+::Rosetta.add(rosetta, {js = true}, [{en = "Prepare!", ru = "Готовиться!"}]);
+```
+
+Text in tags, `<div class="title">Perks</div>`, is given without them, i.e. "Perks".
 
 D. Some strings might not be intercepted just yet. Please contact me if you need to add something.
 

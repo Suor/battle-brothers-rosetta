@@ -24,16 +24,18 @@ Table.extend(def, {
     nsKnown = {vanilla = true}
     nsUsed = {}  // namespace -> where it's first met
     pending = []
-    function add(_def, _cond, _pairs = null) {
+    // _opts are {js = true, versions = "<1.3.2"}, or a string for versions alone
+    function add(_def, _opts, _pairs = null) {
         if (_pairs == null) {
-            _pairs = _cond;
-            _cond = null;
+            _pairs = _opts;
+            _opts = {};
         }
+        if (typeof _opts == "string") _opts = {versions = _opts};
         local lang = _def.lang, mod = _def.mod;
         if (!::Hooks.hasMod(mod.id)) {
             // A mod may add its pairs before registering itself, recheck once all mods are registered
             if (pending != null) {
-                pending.push([_def, _cond, _pairs]);
+                pending.push([_def, _opts, _pairs]);
                 return;
             }
             Log.log("Skipping " + lang + " pairs for " + mod.id + ", it's not installed");
@@ -45,8 +47,10 @@ Table.extend(def, {
             Warn.log(format("%s pairs are for %s %s, installed %s is newer",
                 lang, mod.id, mod.version.tostring(), installed.tostring()));
         }
-        if (_cond != null && !_versionMatches(installed, _cond, mod.id)) {
-            Log.log("Skipping " + _pairs.len() + " " + lang + " pairs in " + mod.id + " for " + _cond);
+        local cond = Table.get(_opts, "versions");
+        if (cond != null && !_versionMatches(installed, cond, mod.id)) {
+            Log.log("Skipping " + _pairs.len() + " " + lang + " pairs in " + mod.id
+                + " for " + cond);
             return;
         }
         Log.log("Adding " + _pairs.len() + " " + lang + " pairs in " + _def.mod.id);
@@ -55,7 +59,12 @@ Table.extend(def, {
 
         if (!(lang in maps)) {
             // nsStrs and forms are by namespace
-            maps[lang] <- {strs = {}, ids = {}, rules = {}, nsStrs = {}, forms = {}};
+            maps[lang] <- {strs = {}, ids = {}, rules = {}, nsStrs = {}, forms = {}, js = {}};
+        }
+        if (Table.get(_opts, "js")) {
+            foreach (pair in _pairs)
+                if (validatePair(lang, pair)) maps[lang].js[pair.en] <- pair[lang];
+            return;
         }
         local strs = maps[lang].strs, ids = maps[lang].ids, rules = maps[lang].rules;
         local nsStrs = maps[lang].nsStrs, forms = maps[lang].forms;

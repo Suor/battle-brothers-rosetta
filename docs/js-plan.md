@@ -54,7 +54,12 @@ Existing translation reference: `mod_msu_russian/` ships as a full duplicate of 
 
 3. **Pair separation: distinct JS pair tables.** Squirrel pairs and JS pairs are NOT merged. Reasons: don't shovel large unused tables across the SQ/JS boundary; keeps each side smaller and focused.
 
-4. **String-level matching (no DOM parsing, no text-node walking).** Match the input string as-is, the way the Squirrel engine does. If a string happens to contain HTML markup with CSS classes, the key includes them too. Pattern engine is responsible for capturing variable parts.
+4. **String-level matching, a sole text without its tags.** The input string is looked up as-is
+   first. If there is no such pair and the string is one text with tags around it,
+   `<div class="title">Perks</div>`, the tags are taken off, "Perks" is looked up and the tags are
+   put back, so a pair has the text alone, no HTML nor classes. Strings of several texts, with tags
+   inside a text or cut within a tag are left as they are: they need the whole string for a key, or
+   a pattern. There is still no DOM parsing and no walking of text nodes.
 
 5. **Pattern syntax: same tag types as Squirrel.** `:tag`, `:int_tag`, `:str_tag`, `:val_tag` keep their names — the type names do NOT bake in HTML vs BBCode. What a tag type captures (HTML elements, BBCode tokens, or both) is an engine-implementation question to be decided when concrete cases require it. Not in v1; v1 patterns include CSS classes verbatim and accept the fragility.
 
@@ -83,25 +88,61 @@ Not hooked initially:
 
 ## Open questions (still to resolve)
 
-The grilling did not get to these yet:
+1. **File layout for the Rosetta JS code.** Resolved: `ui/mods/rosetta/rosetta.js`, registered in the
+   last bucket. It may run after the mods' files, as they only make their screens later.
 
-1. **File layout for the Rosetta JS code.** Where does it live? `rosetta/ui/mods/rosetta/...`? How does it get loaded before mod JS runs?
+2. **Transport of pairs from Squirrel to JS.** Resolved: `asyncCall("setRosettaPairs", pairs)` just
+   before Modern Hooks lets the screens be created, by the same channel, so the pairs come first.
+   The active language is known by then.
 
-2. **Transport of pairs from Squirrel to JS.** SQ.call payload? Generated JS file? Static JSON? When does the active language become known? How do JS hooks delay matching until pairs are loaded?
+3. **Mod registration API.** Resolved: JS pairs are added from Squirrel, next to the others but by a
+   call of their own, with a table of options as the second argument. The pairs go to a table of
+   their own (decision 3): Squirrel never looks there, and only it is sent to JS.
 
-3. **Mod registration API.** Do translation mods register JS pairs from Squirrel (preferred — single source for the pair list, similar to current `::Rosetta.add(...)`)? Or is there a parallel JS-side `Rosetta.add(...)` they can call?
+   ```squirrel
+   ::Rosetta.add(rosetta, {js = true}, [...]);
+   ::Rosetta.add(rosetta, {js = true, versions = "<1.3.2"}, [...]);
+   ```
+
+   A string there, `::Rosetta.add(rosetta, "<1.3.2", [...])`, still works and means
+   `{versions = "<1.3.2"}`.
 
 4. **Plural form support in JS.** Russian and others need `n1/n2/n5` forms. Do we mirror Squirrel's `plural` mode entries? How is the plural rule for the active language taught to the JS engine?
 
-5. **Extractor support for JS.** Does `rosetta.py` learn to parse `.js` files and emit JS pairs? Or is there a separate tool? Or is JS extraction manual for v1?
+5. **Extractor support for JS.** Resolved, in two steps:
+   - Done, in master: JS pairs are written by hand, the extractor doesn't read `.js`. It skips the
+     `::Rosetta.add(rosetta, {js = true, ...}, [...])` blocks at `-c` and carries them over
+     unchanged at `-r`.
+   - Next: one pass and one file. `rosetta -lru .` reads both `.nut` and `.js` of a mod, and writes
+     into `rosetta_ru.nut` the usual `::Rosetta.add(rosetta, pairs)` and a
+     `::Rosetta.add(rosetta, {js = true}, [...])` beside it. There is no `--js` flag and no
+     `rosetta_js_ru.nut`. `-c` checks each block against its own sources, the same `en` in both
+     blocks is not a duplicate.
 
 6. **Avoiding double-translate.** Strings that came from Squirrel (already translated) and end up in `.html(_data.Title)` should not be re-looked-up in JS pairs. In practice keys in JS pair tables are English, so a Russian string passed in is unlikely to match — but worth being explicit.
 
-7. **Loading order vs translation timing.** If JS hooks are installed before pairs are loaded, what do they do — pass-through? Buffer? If installed after, some early UI strings escape. Game start sequence determines what's possible.
+7. **Loading order vs translation timing.** Resolved by 2: until the pairs come strings pass through,
+   and no screen is made by then.
 
-8. **Testing strategy.** No JS tests today. Headless browser? jsdom-style unit tests for the pattern engine? At minimum the engine needs unit tests; in-game behavior probably stays manual.
+8. **Testing strategy.** Resolved: tales with `needs: ui`, see `tales/tale_js_ru.nut`, they run in the
+   original game too.
 
-9. **Performance acceptance criteria.** Need a benchmark plan before deciding regex vs. matchParts walker (decision (8) above).
+9. **Performance acceptance criteria.** Exact pairs are measured, see below. Patterns are not.
+
+## Speed
+
+Exact pairs in the original game (Coherent GT, JavaScriptCore) with Reforged 0.10.0 in Russian:
+
+| What | Strings | Notes |
+| --- | --- | --- |
+| Opening the character screen | 1360 | lookups 0.8 ms, all the hooks up to 3.4 ms, of 296 ms |
+| Tooltip of an enemy | 166 | |
+| Battle | 92 a frame at most | 121 frames of 4500 have any |
+
+- A miss is 0.3-0.45 us with 50, 500 or 5000 pairs alike, so the size of a dictionary doesn't matter.
+- Tags with no text are 0.5 us, a text in tags is 3-4 us: the regexp runs only for the latter.
+- The difference in time of a whole action, with the hooks and without, is within the noise.
+- `new Error().stack`, to tell strings by the file they come from, is 17-33 us each.
 
 ## Cases that drive design (concrete examples to test against)
 
