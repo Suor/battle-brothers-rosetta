@@ -310,6 +310,7 @@ def _dup_captures(en):
     return [n for n in dict.fromkeys(names) if names.count(n) > 1]
 
 _HINT_RE = re.compile(r'<[^>]*>')
+_HTML_RE = re.compile(r'</\w+>|<\w+ [\w-]+=[^<>]*>')
 def _bad_pattern_captures(en):
     # The runtime only accepts <name:type> captures (patternRe in rosetta/core.nut). Any other
     # angle-bracketed bit is a raw extractor hint like <item.getName()> that silently degrades
@@ -375,7 +376,9 @@ def load_ref(ref_file, silent=False):
                         if "<" in en:
                             if not silent and _dup_captures(en):
                                 BROKEN["a capture name is reused, the game throws on it"].append(block)
-                            if not silent and _bad_pattern_captures(en):
+                            # HTML is just text in a plain string
+                            text_en = en if _RULE_RE.search(block) else _HTML_RE.sub('', en)
+                            if not silent and _bad_pattern_captures(text_en):
                                 BROKEN["a raw hint, not a <name:type> capture, never matches"].append(block)
                             # The runtime makes a rule only of these, the rest is a plain string
                             if not silent and _CAPTURE_RE.search(en) and not _RULE_RE.search(block):

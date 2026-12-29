@@ -697,6 +697,18 @@ def test_load_ref_capture_with_mode_or_plural_not_flagged(clear_ref):
     assert BROKEN == {}
 
 
+@pytest.mark.parametrize("mode, broken", [
+    ('', []),
+    ('mode = "pattern"', ["a raw hint, not a <name:type> capture, never matches"]),
+])
+def test_load_ref_html_is_a_raw_hint_only_in_pattern(clear_ref, mode, broken):
+    load_ref(io.StringIO('local pairs = [{\n' + mode + r'''
+        en = "<span style=\"color:#8f1e1e\">Unknown</span>"
+        ru = "Да"
+    }]'''))
+    assert list(BROKEN) == broken
+
+
 def test_check_warns_of_no_word(clear_ref, tmp_path, capsys):
     ens = ["of <town:str>", "<n:int> time<_:str>", "<name:str> (x<n:int>)", "Орда <name:str>",
            "<v:val_tag> [Reach|Concept.Reach]", "<who:str_tag>Dodge <n:int>", "of course"]
