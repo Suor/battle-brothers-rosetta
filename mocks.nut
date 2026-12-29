@@ -25,6 +25,7 @@
 ::Const.Strings.EntityName <- [
     "Некромант"
 ]
+::Const.EntityType <- {Knight = 0}
 ::Const.Items <- {}
 ::Const.Items.WeaponType <- {}
 
