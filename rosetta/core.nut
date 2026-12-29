@@ -55,7 +55,7 @@ Table.extend(def, {
 
         if (!(lang in maps)) {
             // nsStrs and forms are by namespace
-            maps[lang] <- {strs = {}, ids = {}, rules = {}, nsStrs = {}, forms = {}};
+            maps[lang] <- {strs = {}, ids = {}, rules = {}, nsStrs = {}, forms = {}, pieces = {}};
         }
         local strs = maps[lang].strs, ids = maps[lang].ids, rules = maps[lang].rules;
         local nsStrs = maps[lang].nsStrs, forms = maps[lang].forms;
@@ -81,6 +81,7 @@ Table.extend(def, {
                 if ("id" in pair) ids[pair.id] <- pair[lang];
                 if ("en" in pair) {
                     strs[pair.en] <- pair[lang];
+                    _addPieces(maps[lang].pieces, pair.en, pair[lang]);
                     _addToNs(nsStrs, ns, pair.en, pair[lang]);
                 }
             }
@@ -390,7 +391,8 @@ Table.extend(def, {
             stats.rule_uses++;
         }
         // Look for pattern
-        if (_memo == null) _memo = {};
+        local isWhole = _memo == null; // Not a capture of some pattern
+        if (isWhole) _memo = {};
         // TODO: think of rules priority, now it's mixed whichever gets the first key,
         //       then added order
         foreach (key in _iterKeys(_str)) {
@@ -416,7 +418,9 @@ Table.extend(def, {
                 return tap(_str, _id, ret, true)
             }
         }
-        return tap(_str, _id, null, true);
+        // Not for captures: :t would take a partial translation for a full one
+        if (isWhole) ret = _translatePieces(_str, amap);
+        return tap(_str, _id, ret, true);
     }
     function useRule(_rule, _str, _matches, _memo) {
         if ("split" in _rule) {
@@ -528,6 +532,62 @@ Table.extend(def, {
             }
         }
         return langs[active].plural.choose(n);
+    }
+
+    // Pieces of a text, translated on their own when the whole text is unknown
+    function _addPieces(_map, _en, _to) {
+        local en = _splitPieces(_en), to = _splitPieces(_to);
+        if (en.len() == 1 || en.len() != to.len()) return;
+        for (local i = 1; i < en.len(); i += 2) {
+            if (en[i] != to[i]) return;
+        }
+        for (local i = 0; i < en.len(); i += 2) {
+            local key = strip(en[i]), val = strip(to[i]);
+            if (key.find(" ") == null) continue; // Single words are too ambiguous
+            if (val != "" && val != key) _map[key] <- val;
+        }
+    }
+    // Translates the pieces it knows, returns null if these are less than a quarter of the text
+    function _translatePieces(_str, _amap) {
+        local pieces = _splitPieces(_str);
+        if (pieces.len() == 1) return null;
+        local ret = "", known = 0, total = 0, missed = [];
+        foreach (i, piece in pieces) {
+            local key = i % 2 == 0 ? strip(piece) : ""; // Odd ones are separators
+            if (key != "") {
+                local val = key in _amap.strs ? _amap.strs[key] : Table.get(_amap.pieces, key);
+                if (val != null) {
+                    piece = Str.replace(piece, key, val, 1); // Keeps spaces around
+                    known += key.len();
+                } else {
+                    missed.push(key);
+                }
+                total += key.len();
+            }
+            ret += piece;
+        }
+        if (known < total * 0.25) return null; // Mostly English anyway, don't mix languages
+        foreach (key in missed) tap(key, null, null); // Log missing pieces
+        return ret;
+    }
+    // Lines, template alternatives {a | b} and speech. A bar goes with spaces to skip [Text|Link]
+    pieceSeps = ["\n" "{" " | " "}" "%SPEECH_ON%" "%SPEECH_START%" "%SPEECH_OFF%"]
+    // Returns [piece, sep, piece, ..., sep, piece]
+    function _splitPieces(_str) {
+        local ret = [], pos = 0, found = pieceSeps.map(@(sep) _str.find(sep));
+        while (true) {
+            local first = null;
+            foreach (i, sep in pieceSeps) {
+                if (found[i] != null && found[i] < pos) found[i] = _str.find(sep, pos);
+                if (found[i] != null && (first == null || found[i] < found[first])) first = i;
+            }
+            if (first == null) break;
+            ret.push(_str.slice(pos, found[first]));
+            ret.push(pieceSeps[first]);
+            pos = found[first] + pieceSeps[first].len();
+        }
+        ret.push(_str.slice(pos));
+        return ret;
     }
 
     function translateTooltip(_tooltip) {

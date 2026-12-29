@@ -668,6 +668,60 @@ def.matchParts = matchParts;
 assertEq(res, [many, "глаз" + Str.join("", ok.map(@(_) " Гильдера"))]);
 
 
+// A changed text falls back to its pieces: lines, template alternatives and speech
+setup({
+    en = "[img]a.png[/img]{You see a man.%SPEECH_ON%Give me gold!%SPEECH_OFF%He waits. | Nobody is here.}\n\nWhat now, captain?"
+    ru = "[img]a.png[/img]{Ты видишь мужика.%SPEECH_ON%Гони золото!%SPEECH_OFF%Он ждёт. | Здесь никого.}\n\nЧто теперь, капитан?"
+});
+assertTr("[img]a.png[/img]{You see a man.%SPEECH_ON%Give me beer!%SPEECH_OFF%He waits. | Nobody is here.}\n\nWhat now, captain?",
+         "[img]a.png[/img]{Ты видишь мужика.%SPEECH_ON%Give me beer!%SPEECH_OFF%Он ждёт. | Здесь никого.}\n\nЧто теперь, капитан?");
+// Spaces around a piece are kept, a piece may start or end the text
+assertTr("\n  Nobody is here. \nNew line", "\n  Здесь никого. \nNew line");
+// Nothing known or nothing to split
+assertTr("Some other\ntext here", "Some other\ntext here");
+assertTr("Nobody is here.", "Nobody is here.");
+
+// A mod only needs a pair for the piece it changes, such a pair also wins over a derived one
+setup([{en = "Old first line\nSame second line", ru = "Старая первая\nТа же вторая"}
+       {en = "New first line", ru = "Новая первая"}]);
+assertTr("New first line\nSame second line", "Новая первая\nТа же вторая");
+def.add(rosetta, [{en = "Same second line", ru = "Своя вторая"}]);
+assertTr("New first line\nSame second line", "Новая первая\nСвоя вторая");
+assertTr("Old first line\nSame second line", "Старая первая\nТа же вторая");
+
+// Only what lacks a translation is logged
+local logInfo = ::logInfo, infos = [];
+::logInfo = @(_s) infos.push(_s);
+def.translate("New first line\nBrand new second line");
+::logInfo = logInfo;
+assertEq(infos.filter(@(_, s) s.find("NOT FOUND") != null), ["rosetta: NOT FOUND Brand new second line"]);
+
+// Pieces aren't derived from a translation with other separators, nor from single words
+setup([{en = "One two\nthree four", ru = "Раз два три четыре"}
+       {en = "Five six\nseven {eight nine}", ru = "Пять {шесть}\nсемь"}
+       {en = "Flail\nHits hard", ru = "Кистень\nБьёт больно"}]);
+assertEq(def.maps.ru.pieces, {["Hits hard"] = "Бьёт больно"});
+
+// A text stays as is when only little of it is known
+setup({en = "You nod.", ru = "Ты киваешь."});
+assertTr("You nod.%SPEECH_ON%Fine by me.%SPEECH_OFF%", "Ты киваешь.%SPEECH_ON%Fine by me.%SPEECH_OFF%");
+local fresh = "You nod.%SPEECH_ON%That is a completely new story nobody has translated yet.%SPEECH_OFF%";
+assertTr(fresh, fresh);
+
+// References are not alternatives, translations may reorder them
+setup({en = "Raises [Resolve|Concept.Bravery] and [Hitpoints|Concept.Hitpoints]\nLasts until the next morning"
+       ru = "Повышает [Здоровье|Concept.Hitpoints] и [Решимость|Concept.Bravery]\nДлится до утра"});
+assertTr("Raises [Resolve|Concept.Bravery]\nLasts until the next morning",
+         "Raises [Resolve|Concept.Bravery]\nДлится до утра");
+
+// A pattern goes first, and its :t doesn't take a partial translation
+setup([{en = "Good day\nOld news", ru = "Добрый день\nСтарые вести"}
+       {mode = "pattern", en = "Herald says: <what:str>", ru = "Глашатай: <what:t>"}]);
+assertTr("Herald says: Good day\nOld news", "Глашатай: Добрый день\nСтарые вести");
+assertTr("Herald says: Good day\nFresh news", "Herald says: Good day\nFresh news");
+assertTr("Herald says: hi\nOld news", "Herald says: hi\nСтарые вести");
+
+
 // setup({
 //     mode = "pattern"
 //     en = "Level <lvl:int>, Health <hp:val>%" // val slurps %

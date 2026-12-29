@@ -8,6 +8,7 @@ Step-by-step guide for creating or updating Rosetta translations for Battle Brot
 - [Step 2: Fill in Metadata](#step-2-fill-in-metadata)
 - [Step 3: Translate Literal Pairs](#step-3-translate-literal-pairs)
     - [Translate by id when the same English means two things](#translate-by-id-when-the-same-english-means-two-things)
+    - [Long texts are translated by pieces when they change](#long-texts-are-translated-by-pieces-when-they-change)
 - [Step 4: Write Patterns — the Tricky Part](#step-4-write-patterns-%E2%80%94-the-tricky-part)
     - [Available capture types \(used in `en` patterns\)](#available-capture-types-used-in-en-patterns)
     - [How to reference captures in `ru`](#how-to-reference-captures-in-ru)
@@ -101,6 +102,49 @@ Rosetta knows an id for `Name` and `Description` on items, skills and other thin
 
 The extractor never emits id pairs, write them by hand.
 
+### Long texts are translated by pieces when they change
+
+When neither a pair nor a pattern fits a whole text, e.g. a mod has changed one paragraph of a
+vanilla event, Rosetta splits it and translates the pieces it knows. The rest stays in English and
+is logged as "NOT FOUND". A text is split by line breaks, `{a | b}` alternatives and
+`%SPEECH_ON%`, `%SPEECH_START%`, `%SPEECH_OFF%`.
+
+The pieces come from the pairs you already have, there is nothing to write for that. Just keep the
+separators in a translation the same and in the same order as in `en`, otherwise its pieces
+aren't used.
+
+So for a changed text only the new piece needs a pair. When a mod appends or replaces a whole piece, the extractor finds it as any other string. When replacing, it also finds the old vanilla piece, which is not shown anymore, so ignore that one (see Step 6):
+
+```squirrel
+// Code: text += "\n\nThe mayor offers you 500 crowns."
+{
+    en = "\n\nThe mayor offers you 500 crowns."
+    es = "\n\nEl alcalde te ofrece 500 coronas."
+}
+```
+
+**Such a pair must cover the whole piece**, i.e. everything between two separators, usually a line. When a mod replaces only some words of it, the extractor finds just these words, and pairs for them never match. If it is your mod, then better replace the whole line. Otherwise ignore both the old and the
+new words, and write a pair for the resulting piece by hand:
+
+```squirrel
+// Code: text = replace(text, "100 crowns", "500 crowns")
+// en = "100 crowns"
+// en = "500 crowns"
+{
+    skip_unmatched = true  // the whole line, glued at runtime
+    en = "The mayor offers you 500 crowns."
+    es = "El alcalde te ofrece 500 coronas."
+}
+```
+
+Do the same when a mod has a full copy of the changed text: ignore the copy, write the new piece.
+
+**Limits:**
+
+- patterns only work on whole texts, a pair for a piece must be a literal,
+- if all translated pieces make up less than a quarter of the complete text, all of it stays in English,
+- single words are ignored when generating pieces from a longer pair, they need a pair of their own,
+  e.g. `en = "Victory!"`.
 
 ## Step 4: Write Patterns — the Tricky Part
 
