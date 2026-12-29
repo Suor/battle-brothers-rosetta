@@ -81,7 +81,7 @@ Table.extend(def, {
             if (mode == "pattern" || "plural" in pair || "split" in pair) {
                 local key = _ruleKey(pair.en);
                 if (!(key in rules)) rules[key] <- [];
-                rules[key].push(makeRule(lang, pair, ns));
+                _addRule(rules[key], makeRule(lang, pair, ns));
             } else {
                 // Forms are seen only within a namespace, so each names them as it likes
                 local f = formsOf(lang, pair);
@@ -282,6 +282,15 @@ Table.extend(def, {
         validateRule(_lang, rule);
         return rule;
     }
+    // The more text of its own a pattern has the earlier it's tried, a generic one has less.
+    // Equal ones go as added.
+    function _addRule(_rules, _rule) {
+        _rule.own <- 0;
+        foreach (p in _rule.parts) if (typeof p == "string") _rule.own += p.len();
+        local i = _rules.len();
+        while (i > 0 && _rules[i - 1].own < _rule.own) i--;
+        _rules.insert(i, _rule);
+    }
     // Any string lacking it can't match, a single find() is far cheaper than matchParts()
     function _longestLiteral(_parts) {
         local ret = null;
@@ -410,8 +419,7 @@ Table.extend(def, {
         }
         // Look for pattern
         if (_memo == null) _memo = {};
-        // TODO: think of rules priority, now it's mixed whichever gets the first key,
-        //       then added order
+        // TODO: a rule goes before all found by later words, however generic it is
         local keys = _words(_str);
         keys.push("");
         foreach (key in keys) {

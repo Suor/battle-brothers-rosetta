@@ -697,6 +697,22 @@ setup([{mode = "pattern", en = "<name:str>ов было <n:int>", ru = "<n> <nam
 assertTr("Волков было 5", "5 Волков");
 
 
+// A pattern with more text of its own is tried first, equal ones go as added
+setup([
+    {mode = "pattern", en = "You gain <item:str>", ru = "Вы получаете <item:t?>"}
+    {
+        plural = "n"
+        en = "You gain <n:int_tag> Crowns"
+        n1 = "Вы получаете <n> крону"
+        n2 = "Вы получаете <n> кроны"
+        n5 = "Вы получаете <n> крон"
+    }
+    {mode = "pattern", en = "You gain <item:str>", ru = "Вам достаётся <item>"}
+]);
+assertTr("You gain [b]280[/b] Crowns", "Вы получаете [b]280[/b] крон");
+assertTr("You gain a Sword", "Вы получаете a Sword");
+
+
 // setup({
 //     mode = "pattern"
 //     en = "Level <lvl:int>, Health <hp:val>%" // val slurps %
