@@ -29,3 +29,7 @@
 ::Const.Items.WeaponType <- {}
 
 ::std.Debug.DEFAULTS.html = false;
+
+// The game's assert() takes a single parameter, newer Squirrel also allows a message
+local nativeAssert = ::assert;
+::assert <- @(_cond) nativeAssert(_cond);
