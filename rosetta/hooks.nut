@@ -24,9 +24,18 @@ mod.queue(@() def.addPending(), ::Hooks.QueueBucket.First);
 mod.queue(@() def.checkNs(), ::Hooks.QueueBucket.Last);
 
 mod.queue("<mod_msu", function () {
+    mod.hook("scripts/entity/world/settlements/buildings/building", function (q) {
+        q.getName = simpleGetter;
+    })
+    mod.hook("scripts/contracts/contract", function (q) {
+        q.getName = simpleGetter;
+    })
     mod.hook("scripts/items/item", function (q) {
         // q.getName = simpleGetter;
         q.getDescription = makeGetter("Description");
+    })
+    mod.hook("scripts/entity/world/settlements/situations/situation", function (q) {
+        q.getName = simpleGetter;
     })
     mod.hook("scripts/skills/skill", function (q) {
         // q.getName = simpleGetter;
