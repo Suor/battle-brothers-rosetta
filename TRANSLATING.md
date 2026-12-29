@@ -192,10 +192,9 @@ is translated by its own pair:
     en = "<v:val_tag> [Resolve|Concept.Bravery]"
     ru = "<v> к [решимости|Concept.Bravery]"
 }
-{
+{  // noqa: unmatched (rosetta -c doesn't see it in the code)
     en = "0% [Resolve|Concept.Bravery]"
     ru = "0% к [решимости|Concept.Bravery]"
-    skip_unmatched = true  // rosetta -c doesn't see it in the code
 }
 ```
 
@@ -433,13 +432,13 @@ rosetta -c <mod_name>/rosetta_ru.nut .
 Report handling:
 
 - **NEW**: copy the reported pair into the translation file and handle it using Steps 2-6 above.
-- **UNMATCHED**: the entry's `en` was not produced by any extracted string. Remove it as stale. (Pairs whose value is fed to a `<...:t>` capture of another pattern are credited automatically and won't show up here.) A pair for a string glued at runtime, e.g. an MSU setting description with its lock reason, is never extracted: mark it `skip_unmatched = true`, with a comment saying why the string is not in the source.
+- **UNMATCHED**: the entry's `en` was not produced by any extracted string. Remove it as stale. (Pairs whose value is fed to a `<...:t>` capture of another pattern are credited automatically and won't show up here.) A pair for a string glued at runtime, e.g. an MSU setting description with its lock reason, is never extracted: mark its opening brace, `{  // noqa: unmatched (why the string is not in the source)`.
 - **PARTIAL**: fix the pattern or add extra pairs with the same code-reference comments when one source expression produces multiple runtime strings.
 - **DUPS**: the same `en` appears more than once. Only the first copy is ever used; the rest are dead weight (even if they carry a distinct code-reference comment — that comment is dropped). Remove the duplicates.
 - **STALE CODE**: the block's code-reference comment matches no source code: it is out of date or was written by hand. Put back the exact code the extractor gives for this `en` (`-r` output), never a retelling; otherwise the block is matched by `en` alone and checked against a placeholder, not real values.
 - **OUT OF RANGE**: the string is back in the sources, but the version condition of its block excludes their version (see below). Move the pair to the block for all versions, `-r` does it by itself.
 - **BROKEN**: the pair never works or looks wrong in the game, the reason is in the header. Fix what it names.
-- **NO WORD**: a warning, the check still passes. The pattern has no whole word outside its captures, like `of <town:str>`, so it is tried on every string and may translate a wrong one. Write a pair for each value when these are known, or translate it by a hook where it is shown.
+- **NO WORD**: a warning, the check still passes. The pattern has no whole word outside its captures, like `of <town:str>`, so it is tried on every string and may translate a wrong one. Write a pair for each value when these are known, or translate it by a hook where it is shown. If it can't take a wrong string anyway, mark it `{  // noqa: no-word (why)`, along with the other one: `noqa: unmatched, no-word`.
 
 Use `-r` only as a merge helper when many entries changed:
 

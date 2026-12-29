@@ -713,7 +713,8 @@ def test_check_warns_of_no_word(clear_ref, tmp_path, capsys):
     ens = ["of <town:str>", "<n:int> time<_:str>", "<name:str> (x<n:int>)", "Орда <name:str>",
            "<v:val_tag> [Reach|Concept.Reach]", "<who:str_tag>Dodge <n:int>", "of course"]
     load_ref(io.StringIO("local pairs = [\n" + "\n".join(
-        '{\nmode = "pattern"\nen = "%s"\nru = "Да"\nskip_unmatched = true}' % en for en in ens) + "\n]"))
+        '{  // noqa: unmatched\nmode = "pattern"\nen = "%s"\nru = "Да"}' % en for en in ens)
+        + '\n{  // noqa: unmatched, no-word (glued)\nmode = "pattern"\nen = "at <town:str>"\nru = "Да"}\n]'))
     run_check(tmp_path)
     assert re.findall('^    "(.*)"', capsys.readouterr().err, re.M) == ens[:3]
 
@@ -1392,15 +1393,21 @@ def test_check_fails_on_unparsed_strings(clear_ref, tmp_path, monkeypatch):
         run_check(tmp_path)
     assert e.value.code == 2
 
-def test_check_skip_unmatched(clear_ref):
-    """A pair for a string glued at runtime is never extracted, `skip_unmatched = true` says it's expected"""
+def test_check_noqa_unmatched(clear_ref):
+    """A pair for a string glued at runtime is never extracted, `noqa: unmatched` says it's expected"""
     new_blocks, unmatched_blocks, partial_blocks = _check(
         'Tooltip = "Iron"',
-        '{en = "Iron" ru = "Железо"}\n{en = "Iron\\n<rest:str>" split = "\\n" skip_unmatched = true}',
+        '{en = "Iron" ru = "Железо"}\n'
+        '{  // noqa: unmatched (glued)\nen = "Iron\\n<rest:str>" split = "\\n"}',
     )
     assert new_blocks == []
     assert unmatched_blocks == []
     assert partial_blocks == []
+
+def test_noqa_is_not_a_code_comment(clear_ref):
+    load_ref(io.StringIO('local pairs = [\n{  // noqa: unmatched (glued)\n'
+                         '// text = "Iron"\nen = "Iron"\nru = "Железо"}\n]'))
+    assert dict(CODE_ENS) == {'text = "Iron"': ["Iron"]}
 
 def test_no_letters_and_css_sizes_are_not_text():
     code = 'local labels = ["off", "1%", "-5", "8rem", "1.5px", "10 rem"]'

@@ -167,7 +167,8 @@ def run_check(*paths):
     version, ref_version = _sources_version(paths), REF_INFO["version"]
     stale = version and ref_version and cmp_version(version, ref_version) > 0
 
-    if no_word := [en for en, block in REF_ALL_BLOCKS.items() if _RULE_RE.search(block) and _no_word(en)]:
+    if no_word := [en for en, block in REF_ALL_BLOCKS.items() if _RULE_RE.search(block)
+                      and "no-word" not in _noqa(block) and _no_word(en)]:
         out(yellow("NO WORD (a whole one, outside of captures: tried on every string, may translate a wrong one):"))
         for en in no_word:
             out("    " + nutstr(en))
@@ -249,7 +250,7 @@ def check(*paths):
     return new_blocks, unmatched_blocks, partial_blocks
 
 def _comment_strings(block):
-    code = (re_find(r'^\s*\{((?:\s*//.*\n)*)', block) or '').replace('//','')
+    code = (re_find(r'^\s*\{(?:[ \t]*//\s*noqa:.*)?((?:\s*//.*\n)*)', block) or '').replace('//','')
     return iter_strings(code)
 
 def _leaked_literals(block, seen):
@@ -269,7 +270,7 @@ def _leaked_literals(block, seen):
 _REF_TOKEN_RE = re.compile(r'\s*(?:'
     r'//\s*en\s*=\s*(?P<no_en>"(?:[^"\\]|\\.)+").*'
     r'|(?P<code>//[^\n]*)'
-    r'|(?P<open>\{)'
+    r'|(?P<open>\{(?:[ \t]*//\s*noqa:[^\n]*)?)'
     r'|(?P<close>\},?)'
     r'|en\s*=\s*(?P<en>"(?:[^"\\]|\\.)+"),?'
     # Strings, chars and comments are matched whole, so that braces inside them are not
@@ -290,7 +291,7 @@ DUP_BLOCKS = []
 BROKEN = defaultdict(list)
 _RULE_RE = re.compile(r'^\s*(?:mode\s*=\s*"pattern"|(?:plural|split)\b)', re.MULTILINE)
 REF_CONDS = {}           # en -> version condition of its ::Rosetta.add() block, None for all versions
-REF_ALL_BLOCKS = {}      # en -> block, skip_unmatched ones included
+REF_ALL_BLOCKS = {}      # en -> block, `noqa: unmatched` ones included
 REF_INFO = {"version": None, "text": ""}  # mod version the translation is checked against
 OUT_OF_RANGE_BLOCKS = []  # strings found in sources whose block condition excludes their version
 CODE_ENS = defaultdict(list)  # code key -> en of its blocks, to tell stale code comments
@@ -317,7 +318,10 @@ def _bad_pattern_captures(en):
     # to literal text at runtime and never matches - the regex-vs-hint check can't see this.
     # Neither does a "%" after :val, which takes it.
     return re.findall(r'<\w+:val>%', en) + _HINT_RE.findall(_CAPTURE_RE.sub('', en))
-_SKIP_UNMATCHED_RE = re.compile(r'\bskip_unmatched\s*=\s*true\b')
+_NOQA_RE = re.compile(r'^\s*\{[ \t]*//\s*noqa:([\w\s,-]*)')
+def _noqa(block):
+    return (re_find(_NOQA_RE, block) or '').replace(',', ' ').split()
+
 KNOWN_WORDS = set()  # words seen in any en/no_en (mod + silent pack), for PARTIAL check
 
 def _words(s):
@@ -371,7 +375,7 @@ def load_ref(ref_file, silent=False):
                     # Ref by en
                     if en:
                         # A string glued at runtime is never extracted, so it can't be unmatched
-                        if not silent and not _SKIP_UNMATCHED_RE.search(block):
+                        if not silent and 'unmatched' not in _noqa(block):
                             REF_BLOCKS[en] = block
                         if "<" in en:
                             if not silent and _dup_captures(en):
@@ -609,7 +613,7 @@ def extract_with_ref(path):
         if en in emitted:
             continue
         cond = REF_CONDS[en]
-        if not _SKIP_UNMATCHED_RE.search(block) and _cond_active(cond, version):
+        if 'unmatched' not in _noqa(block) and _cond_active(cond, version):
             if not newer:
                 continue
             cond = (cond + ", " if cond else "") + f"<{version}"
