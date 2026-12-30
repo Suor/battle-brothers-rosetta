@@ -1409,6 +1409,10 @@ def test_noqa_is_not_a_code_comment(clear_ref):
                          '// text = "Iron"\nen = "Iron"\nru = "Железо"}\n]'))
     assert dict(CODE_ENS) == {'text = "Iron"': ["Iron"]}
 
+def test_versions_are_not_text():
+    code = 'local versions = ["0.0.1-alpha-lushken", "1.2.0-rc.1+abc", "1.2.0 is out"]'
+    assert [p['en'] for p in list_pairs(code)] == ["1.2.0 is out"]
+
 def test_no_letters_and_css_sizes_are_not_text():
     code = 'local labels = ["off", "1%", "-5", "8rem", "1.5px", "10 rem"]'
     assert [p['en'] for p in list_pairs(code)] == ["off", "10 rem"]
