@@ -36,6 +36,18 @@ mod.queue(function () {
     ::Hooks.registerJS("ui/mods/rosetta/rosetta.js");
 }, ::Hooks.QueueBucket.Last);
 
+// MSU glues a locked setting's description, a mark and the reasons why into a single string
+def._translateLocked <- function (_text) {
+    if (typeof _text != "string") return _text;
+    local open = "\n\n[color=" + ::Const.UI.Color.NegativeValue + "]", close = "[/color]\n";
+    local start = _text.find(open), end = start == null ? null : _text.find(close, start);
+    if (end == null) return _text;
+    local mark = start + open.len();
+    local reasons = Str.split(" +++ ", _text.slice(end + close.len()));
+    return _(_text.slice(0, start)) + open + _(_text.slice(mark, end)) + close
+        + Str.join(" +++ ", reasons.map(_));
+}
+
 mod.queue("<mod_msu", function () {
     mod.hook("scripts/items/item", function (q) {
         // q.getName = simpleGetter;
@@ -171,7 +183,14 @@ mod.queue(">mod_msu", function () {
         q.onQueryUIItemTooltipData = tooltipHook;
         q.onQueryUIPerkTooltipData = tooltipHook;
         q.onQueryFollowerTooltipData = tooltipHook;
-        if (q.contains("onQueryMSUTooltipData")) q.onQueryMSUTooltipData = tooltipHook;
+        if (q.contains("onQueryMSUTooltipData")) q.onQueryMSUTooltipData = @(__original)
+            function (...) {
+                vargv.insert(0, this);
+                local ret = __original.acall(vargv);
+                if (ret != null) foreach (item in ret)
+                    if ("text" in item) item.text = def._translateLocked(item.text);
+                return def.translateTooltip(ret);
+            }
     })
 
     // Background
