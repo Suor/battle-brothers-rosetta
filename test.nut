@@ -693,6 +693,15 @@ assertTr("Bro pays all pays [b]5[/b]", "Bro pays all платит [b]5[/b]");
 assertEq(def._ruleKey("Орда <name:str>"), "Орда");
 assertEq(def._ruleKey("<name:str>ов было <n:int>"), "было");
 assertEq(def._ruleKey("Не<name:str>"), "");
+// A link is looked up by its text, "$ $" is not one
+assertEq(def._ruleKey("<v:val_tag> [Reach|Concept.Reach]"), "reach");
+assertEq(def._ruleKey("<v:val>[Melee Skill|Concept.MeleeSkill]"), "skill");
+assertEq(def._ruleKey("[<name:str> Stance|Skill+<id:str>] is <v:str>"), "stance");
+assertEq(def._ruleKey("[$ $|Skill+taunt] gains <v:val_tag>"), "gains");
+setup([{mode = "pattern", en = "<v:val>[Melee Skill|Concept.MeleeSkill] of <who:str>",
+        ru = "<v> к [ближнему бою|Concept.MeleeSkill], <who:t?>"}]);
+assertTr("5[Melee Skill|Concept.MeleeSkill] of [Bro|Entity+3]",
+         "5 к [ближнему бою|Concept.MeleeSkill], [Bro|Entity+3]");
 setup([{mode = "pattern", en = "<name:str>ов было <n:int>", ru = "<n> <name>ов"}]);
 assertTr("Волков было 5", "5 Волков");
 

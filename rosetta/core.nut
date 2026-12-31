@@ -233,9 +233,16 @@ Table.extend(def, {
         if (_str.find("[") == null && _str.find("<") == null && _str.find("&") == null) return _str;
         return Re.replace(_str, tagsRe, " ");
     }
+    // "[$ $|Skill+taunt]" has no text yet, a name is put there later
+    linkRe = regexp(@"\[([^\[\]|$]+)\|[^\[\]]+\]")
+    function _unlink(_str) {
+        if (_str.find("|") == null) return _str;
+        return Re.replace(_str, linkRe, @(text) text);
+    }
     function _ruleKey(_pat) {
         // [^...]* at the very end goes past it in the original game, hence a space
-        local str = Re.replace(_pat + " ", patternKeyRe, function (_prefix, _sub, _suffix) {
+        local pat = _unlink(_pat) + " ";
+        local str = Re.replace(pat, patternKeyRe, function (_prefix, _sub, _suffix) {
             return _sub == "tag" || Str.endswith(_sub, "_tag")
                 ? (_prefix || "") + " " + (_suffix || "") : "";
         })
@@ -245,7 +252,7 @@ Table.extend(def, {
         return "";
     }
     function _words(_str) {
-        return split(strip(_stripTags(_str).tolower()), " \n");
+        return split(strip(_stripTags(_unlink(_str)).tolower()), " \n");
     }
 
     patternRe = regexp(@"([^<]+)|<(\w+):(\w+)>")

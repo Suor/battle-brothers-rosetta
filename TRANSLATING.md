@@ -198,8 +198,8 @@ is translated by its own pair:
 }
 ```
 
-Don't replace `:val_tag` with `:str` for that: a pattern with no words outside its captures and
-links is tried on every string without a translation, and `:str` makes that slow.
+Don't replace `:val_tag` with `:str` for that: it takes any text, so a longer string ending the
+same, `Allies gain 5 [Resolve|Concept.Bravery]`, comes out half translated.
 
 **Colorized dynamic value** (variable content) — use `:str_tag`:
 

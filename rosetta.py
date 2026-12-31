@@ -537,7 +537,6 @@ def _rule_key(pat):
     return first(_rule_words(pat))
 
 def _no_word(pat):
-    # The game doesn't look a pattern up by a link's words, still they make it match only what it should
     s = re.sub(r'\[([^][|]+)\|[^][]+\]', r' \1 ', pat)
     return bool(_CAPTURE_RE.search(pat)) and not any(re.search(r'\w', w) for w in _rule_words(s))
 
