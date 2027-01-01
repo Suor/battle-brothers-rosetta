@@ -65,6 +65,14 @@ Look at each hit, not all are wrong: flavor text may well speak of health and co
 A word a chance, a cost or an effect hangs on is checked by counting, as the first that comes to
 mind reads fine and is wrong: `grep -rhoiE 'шанс|вероятност' data_014/scripts | sort | uniq -c`.
 
+Write what a person would say. A name that can't be declined is no excuse for a label or a dash:
+make it the subject, or give the word a form.
+
+| NOT                                | but                                              |
+|------------------------------------|--------------------------------------------------|
+| Обезглавлен, виновник – Лютоволк   | Обезглавлен лютоволком (a form)                  |
+| Обезглавлен, виновник – Хоггарт    | Обезглавил Хоггарт (the subject)                 |
+
 ## Morale states
 
 Use the exact names from `data_014/scripts/config/character.nut` (`MoraleStateName`):
