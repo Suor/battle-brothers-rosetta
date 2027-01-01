@@ -315,8 +315,7 @@ mod.queue(">mod_msu", function () {
 
     mod.hook("scripts/factions/faction", function (q) {
         q.getUniqueName = @(__original) function (_name) {
-            // We temporarily turn off translation, because vanilla compares untranslated names with the result of getName() here
-            // Otherwise they never match and every party is "1st"
+            // It looks for a free number by getName(), comparing to English names
             local active = def.active;
             def.active = null;
             local ret = __original(_name);
