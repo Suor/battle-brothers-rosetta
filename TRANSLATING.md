@@ -438,7 +438,7 @@ Report handling:
 - **STALE CODE**: the block's code-reference comment matches no source code: it is out of date or was written by hand. Put back the exact code the extractor gives for this `en` (`-r` output), never a retelling; otherwise the block is matched by `en` alone and checked against a placeholder, not real values.
 - **OUT OF RANGE**: the string is back in the sources, but the version condition of its block excludes their version (see below). Move the pair to the block for all versions, `-r` does it by itself.
 - **BROKEN**: the pair never works or looks wrong in the game, the reason is in the header. Fix what it names.
-- **NO WORD**: a warning, the check still passes. The pattern has no whole word outside its captures, like `of <town:str>`, so it is tried on every string and may translate a wrong one. Write a pair for each value when these are known, or translate it by a hook where it is shown. If it can't take a wrong string anyway, mark it `{  // noqa: no-word (why)`, along with the other one: `noqa: unmatched, no-word`.
+- **NO WORD**: a warning, the check still passes. The pattern has no whole word outside its captures, prepositions don't count, like `of <town:str>`, so it fits too many strings and may translate a wrong one. Write a pair for each value when these are known, or translate it by a hook where it is shown. If it can't take a wrong string anyway, mark it `{  // noqa: no-word (why)`, along with the other one: `noqa: unmatched, no-word`.
 
 Use `-r` only as a merge helper when many entries changed:
 

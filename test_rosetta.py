@@ -710,13 +710,15 @@ def test_load_ref_html_is_a_raw_hint_only_in_pattern(clear_ref, mode, broken):
 
 
 def test_check_warns_of_no_word(clear_ref, tmp_path, capsys):
-    ens = ["of <town:str>", "<n:int> time<_:str>", "<name:str> (x<n:int>)", "Орда <name:str>",
+    ens = ["of <town:str>", "<n:int> time<_:str>", "<name:str> (x<n:int>)",
+           "<cause:str> by <killer:str>", "<one:str> or <two:str>",
+           "Beheaded by <killer:str>", "Орда <name:str>",
            "<v:val_tag> [Reach|Concept.Reach]", "<who:str_tag>Dodge <n:int>", "of course"]
     load_ref(io.StringIO("local pairs = [\n" + "\n".join(
         '{  // noqa: unmatched\nmode = "pattern"\nen = "%s"\nru = "Да"}' % en for en in ens)
         + '\n{  // noqa: unmatched, no-word (glued)\nmode = "pattern"\nen = "at <town:str>"\nru = "Да"}\n]'))
     run_check(tmp_path)
-    assert re.findall('^    "(.*)"', capsys.readouterr().err, re.M) == ens[:3]
+    assert re.findall('^    "(.*)"', capsys.readouterr().err, re.M) == ens[:5]
 
 
 def test_load_ref_proper_pattern_not_flagged(clear_ref):

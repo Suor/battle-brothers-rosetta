@@ -169,7 +169,7 @@ def run_check(*paths):
 
     if no_word := [en for en, block in REF_ALL_BLOCKS.items() if _RULE_RE.search(block)
                       and "no-word" not in _noqa(block) and _no_word(en)]:
-        out(yellow("NO WORD (a whole one, outside of captures: tried on every string, may translate a wrong one):"))
+        out(yellow("NO WORD (a whole one, outside of captures: fits too many strings, may translate a wrong one):"))
         for en in no_word:
             out("    " + nutstr(en))
 
@@ -517,8 +517,9 @@ def ref_en(opt):
 NESTED_RE = re.compile(r'\[([^|]+)\|[^]]+\]')
 IMG_RE = re.compile(r'\[img[^\]]*\][^\[]+\[/img\w*\]|\[[^\]]+]')  # img + imgtooltip
 TAGS_RE = re.compile(r'\[[^\]]+]|\[\w+[^\]]*$|^\]')  # full open or close and cut in half open
-stop = set("""a the of in at to as is be are do has have having not and or"
-              it it's its this that he she his her him ah eh , .""".split(" "))
+stop = set("""a the of in at to as is be are do has have having not and or
+              it it's its this that he she his her him ah eh , .""".split())
+weak = set("by with for from on".split())  # looked up by the game, but are in any line
 PATTERN_KEY_RE = re.compile(r"([\w!-;=?-~]*)<\w+:(\w+)>([\w!-;=?-~]*)")  # drop partial words adjacent to patterns
 
 def _strip_tags(s):
@@ -538,7 +539,8 @@ def _rule_key(pat):
 
 def _no_word(pat):
     s = re.sub(r'\[([^][|]+)\|[^][]+\]', r' \1 ', pat)
-    return bool(_CAPTURE_RE.search(pat)) and not any(re.search(r'\w', w) for w in _rule_words(s))
+    return bool(_CAPTURE_RE.search(pat)) and not any(
+        re.search(r'\w', w) and w not in weak for w in _rule_words(s))
 
 def _opt_keys(opt):
     s = re.sub(fr'<[\w.:]*{FORMAT_FUNCS_RE}\(([^)]*)\)>', r' \2 ', opt)
