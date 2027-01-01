@@ -58,6 +58,9 @@ mod.queue("<mod_msu", function () {
             return __original(_(_primary), _secondary);
         }
     })
+    local settlements = "scripts/entity/world/settlements/";
+    mod.hook(settlements + "buildings/building", function (q) { q.getName = simpleGetter; })
+    mod.hook(settlements + "situations/situation", function (q) { q.getName = simpleGetter; })
     mod.hook("scripts/items/item", function (q) {
         // q.getName = simpleGetter;
         q.getDescription = makeGetter("Description");
@@ -148,6 +151,13 @@ mod.queue(">mod_msu", function () {
             return __original(_isRetreatAllowed, _isQuitAllowed, _(_quitText));
         }
     })
+
+    // The active ambition on the world map and its text in a tooltip, which adds "\n\n" to it
+    mod.hook("scripts/ui/screens/world/modules/topbar/world_screen_topbar_ambition_module",
+            function (q) {
+        q.setText = @(__original) function (_text) { return __original(_(_text)); }
+    })
+    mod.hookTree("scripts/ambitions/ambition", function (q) { q.getTooltipText = simpleGetter; })
 
     // Factions and relations
     mod.hook("scripts/ui/screens/world/world_relations_screen", function (q) {
