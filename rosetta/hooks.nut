@@ -148,6 +148,18 @@ mod.queue(">mod_msu", function () {
         }
     })
 
+    // Factions and relations
+    mod.hook("scripts/ui/screens/world/world_relations_screen", function (q) {
+        q.convertFactionsToUIData = @(__original) function () {
+            local ret = __original();
+            ret.BusinessReputation = _(ret.BusinessReputation);
+            ret.MoralReputation = _(ret.MoralReputation);
+            foreach (f in ret.Factions)
+                foreach (key in ["Name" "Motto" "Description" "Relation"]) f[key] = _(f[key]);
+            return ret;
+        }
+    })
+
     // Loading screen tips
     mod.hook("scripts/ui/screens/loading/loading_screen", function (q) {
         q.onQueryData = @(__original) function () {
@@ -181,6 +193,35 @@ mod.queue(">mod_msu", function () {
                 result.necro_perkTree = def.translatePerkTree(result.necro_perkTree);
             }
             return result;
+        }
+    })
+
+    // Morale bars. Not in Const.MoraleStateName, mods glue it into their texts.
+    // Legends replaces this in the object itself, past any hooks of its class
+    mod.hook("scripts/root_state", function (q) {
+        q.onInit = @(__original) function () {
+            __original();
+            local addStatsToUIData = ::UIDataHelper.addStatsToUIData;
+            ::UIDataHelper.addStatsToUIData = function (_entity, _target) {
+                addStatsToUIData.call(this, _entity, _target);
+                _target.moraleLabel = _(_target.moraleLabel);
+            }
+        }
+    })
+    mod.hook("scripts/ui/screens/tactical/modules/turn_sequence_bar/turn_sequence_bar",
+            function (q) {
+        q.convertEntityToUIData = @(__original) function (_entity, isLastEntity = false) {
+            local ret = __original(_entity, isLastEntity);
+            ret.moraleLabel = _(ret.moraleLabel);
+            return ret;
+        }
+    })
+
+    // Fire, smoke and such, a tile's tooltip wraps this in a color
+    mod.hook("scripts/entity/tactical/tactical_entity_manager", function (q) {
+        q.addTileEffect = @(__original) function (_tile, _effect, _particles) {
+            if ("Tooltip" in _effect) _effect.Tooltip = _(_effect.Tooltip);
+            return __original(_tile, _effect, _particles);
         }
     })
 
@@ -310,8 +351,22 @@ mod.queue(">mod_msu", function () {
     mod.hook(modules + "world_town_screen/town_barber_dialog_module", function (q) {
         q.queryRosterInformation = titlesHook;
     })
+    // Not in getNameOnly() of an injury, the combat log glues it into its lines
+    local function translateInjuries(_entity) {
+        foreach (injury in _entity.Injuries) injury.name = _(injury.name);
+    }
     mod.hook(modules + "world_town_screen/town_temple_dialog_module", function (q) {
         q.queryRosterInformation = titlesHook;
+        q.queryRosterInformation = @(__original) function () {
+            local ret = __original();
+            foreach (entity in ret.Roster) translateInjuries(entity);
+            return ret;
+        }
+        q.onTreatInjury = @(__original) function (_data) {
+            local ret = __original(_data);
+            translateInjuries(ret.Entity);
+            return ret;
+        }
     })
     mod.hook(modules + "world_town_screen/town_training_dialog_module", function (q) {
         q.queryRosterInformation = titlesHook;
@@ -477,6 +532,11 @@ mod.queue(">mod_upd", "<mod_reforged", function () {
         return _(getHeaderString.call(this, _type));
     }
 })
+
+// Only the world map's topbar reads these
+mod.queue(function () {
+    ::Const.Strings.World.TimeOfDay = ::Const.Strings.World.TimeOfDay.map(_);
+}, ::Hooks.QueueBucket.Last);
 
 // UPD composes the texts of vanilla perks as it loads, before there are any pairs
 local lineRe = regexp(@"([^\n]+)");
