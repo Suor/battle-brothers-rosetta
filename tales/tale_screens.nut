@@ -25,6 +25,22 @@ test("time of day", function (t) {
     t.eq(sent.map(@(s) s.slice(0, 3)), ["ru "]);
 });
 
+test("paused and encamped", function (t) {
+    translate(["PAUSED" "(Press Spacebar)" "ENCAMPED"]);
+    local bar = ::new(screens + "world/modules/topbar/world_screen_topbar_daytime_module");
+    local sent = [];
+    bar.m.JSHandle = {asyncCall = function (_name, _data) { sent.push(_data); }};
+    bar.showMessage("PAUSED", "(Press Spacebar)");
+    bar.showMessage("ENCAMPED", "");
+    bar.m.JSHandle = null;
+    // Its js takes a list of lines
+    local legends = ::Hooks.hasMod("mod_legends"), hint = "ru (Press Spacebar)";
+    t.eq(sent, [
+        {Header = "ru PAUSED", Subheader = legends ? [hint] : hint}
+        {Header = "ru ENCAMPED", Subheader = legends ? [] : ""}
+    ]);
+});
+
 test("factions", function (t) {
     local screen = ::World.State.m.RelationsScreen;
     local keys = ["Name" "Motto" "Description" "Relation"], assets = ::World.Assets;

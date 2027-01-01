@@ -49,6 +49,15 @@ def._translateLocked <- function (_text) {
 }
 
 mod.queue("<mod_msu", function () {
+    // "PAUSED (Press Spacebar)" and "ENCAMPED" on the world map. Here to be inside of the hook
+    // of Legends, its js needs the second one as an array
+    mod.hook("scripts/ui/screens/world/modules/topbar/world_screen_topbar_daytime_module",
+            function (q) {
+        q.showMessage = @(__original) function (_primary, _secondary) {
+            _secondary = typeof _secondary == "array" ? _secondary.map(_) : _(_secondary);
+            return __original(_(_primary), _secondary);
+        }
+    })
     mod.hook("scripts/items/item", function (q) {
         // q.getName = simpleGetter;
         q.getDescription = makeGetter("Description");
@@ -137,13 +146,6 @@ mod.queue(">mod_msu", function () {
     mod.hook("scripts/ui/screens/menu/tactical_menu_screen", function (q) {
         q.show = @(__original) function (_isRetreatAllowed, _isQuitAllowed, _quitText) {
             return __original(_isRetreatAllowed, _isQuitAllowed, _(_quitText));
-        }
-    })
-
-    // "PAUSED (Press Spacebar)" and "ENCAMPED" on the world map
-    mod.hook("scripts/ui/screens/world/modules/topbar/world_screen_topbar_daytime_module", function (q) {
-        q.showMessage = @(__original) function (_primary, _secondary) {
-            return __original(_(_primary), _(_secondary));
         }
     })
 
