@@ -56,7 +56,6 @@ mod.queue("<mod_msu", function () {
     mod.hook("scripts/skills/skill", function (q) {
         // q.getName = simpleGetter;
         q.getDescription = makeGetter("Description");
-        q.getKilledString = simpleGetter;
     })
 
     // Need to hook earlier because if Nested Tooltips messing these
@@ -156,6 +155,17 @@ mod.queue(">mod_msu", function () {
             ret.MoralReputation = _(ret.MoralReputation);
             foreach (f in ret.Factions)
                 foreach (key in ["Name" "Motto" "Description" "Relation"]) f[key] = _(f[key]);
+            return ret;
+        }
+    })
+
+    // Obituary
+    mod.hook("scripts/ui/screens/world/world_obituary_screen", function (q) {
+        q.convertFallenToUIData = @(__original) function () {
+            local ret = __original();
+            // Copies, the originals are saved
+            ret.Fallen = ret.Fallen.map(
+                @(f) Table.extend(clone f, {KilledBy = _(f.KilledBy)}));
             return ret;
         }
     })

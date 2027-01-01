@@ -63,6 +63,35 @@ test("injuries in the temple", function (t) {
     ::World.State.m.LastEnteredTown = null;
 });
 
+// Glued of a cause and a killer, then saved
+test("obituary", function (t) {
+    local pattern = @(en, ru) {mode = "pattern", en = en, ru = ru};
+    ::Rosetta.add({mod = {id = "stdlib", version = "2.7"}, author = "tale", lang = "ru"}, [
+        {en = "Crushed", ru = "Сокрушён"}
+        {en = "Direwolf", ru = "Лютоволк", fins = "лютоволком"}
+        pattern("Crushed by a <killer:str>", "Сокрушён <killer:fins>")
+        pattern("Crushed by <killer:str>", "Сокрушил <killer>")
+    ]);
+    local bro = t.roster()[0], killer = t.roster()[1];
+    local skill = ::new("scripts/skills/actives/bash");
+    skill.m.KilledString = "Crushed";
+    local stats = ::World.Statistics, none = ::Const.FatalityType.None;
+    killer.m.Title = "";
+    killer.m.Name = "Direwolf";
+    killer.m.IsGeneratingKillName = true;
+    stats.addFallen(bro.getObituaryInfo(skill, killer, none));
+    killer.m.Name = "Hoggart";
+    killer.m.IsGeneratingKillName = false;
+    stats.addFallen(bro.getObituaryInfo(skill, killer, none));
+    local causes = @(list) list.map(@(f) f.KilledBy);
+    local shown = ::World.State.m.ObituaryScreen.convertFallenToUIData().Fallen;
+    local saved = causes(stats.getFallen()), all = causes(shown);
+    saved.sort();
+    all.sort();
+    t.eq(all, ["Сокрушил Hoggart", "Сокрушён лютоволком"]);
+    t.eq(saved, ["Crushed by Hoggart", "Crushed by a Direwolf"]);
+});
+
 test("morale and burning tiles", function (t) {
     translate(::Const.MoraleStateName);
     translate(["Fire rages here, melting armor and flesh alike"
