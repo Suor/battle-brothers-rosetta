@@ -1,3 +1,33 @@
+NEXT
+- translate strings written in JS, by pairs of their own in {js = true} blocks
+- translate town dialogs: tavern, harbor, temple, retinue
+- translate factions, obituary, topbar, active contract and ambition
+- translate dialogs before a battle, retreat and quit ones
+- translate MSU settings, Unified Perk Descriptions and links of Nested Tooltips
+- add namespaces, a mod may give its words to patterns of others
+- add <x:t?>, a capture without a translation stays as is
+- know weapon types in any language, perks tied to them work in translated Reforged
+- translate values put into event and contract texts
+- translate nested tooltip lines, groups of enemies and lone ones
+- tell players there is a new Rosetta version
+- prefer a pattern with more text of its own
+- register german language
+- much faster on untranslated strings, faster start
+- updated russian pack
+- updated TRANSLATING instructions, added antipatterns to the russian ones
+- fixed a pattern starting with a color tag or having text right before one
+- fixed every party of a faction being named "1st"
+
+Extractor:
+- fill ru from a translated copy of a mod with --old
+- read mod zips as is
+- name file:line of FAILED TO PARSE, keep strings up to the failure
+- extract verbatim @"..." strings, ones in lambdas, non-latin ones and with HTML
+- skip tales/ and tests/
+- mark pairs with "// noqa: unmatched, no-word" in place of skip_unmatched
+- warn in -c about pairs that never work in the game and glyphs its font lacks
+- warn in -c about misspelled namespaces and patterns with no word of their own
+
 0.6.0
 - may translate a word differently by gender, plural, case, other form
 - allow using different pairs depending on target mod version
