@@ -172,12 +172,22 @@ mod.queue(">mod_msu", function () {
     })
 
     // Obituary
+    local function killedBy(_line) {
+        local ret = _(_line);
+        if (ret != _line) return ret;
+        // Most mods translate only a cause. The game's own Russian glues a killer with a slash
+        foreach (glue in [" by ", " / "]) {
+            local pos = _line.find(glue);
+            if (pos != null) return _(_line.slice(0, pos)) + _line.slice(pos);
+        }
+        return _line;
+    }
     mod.hook("scripts/ui/screens/world/world_obituary_screen", function (q) {
         q.convertFallenToUIData = @(__original) function () {
             local ret = __original();
             // Copies, the originals are saved
             ret.Fallen = ret.Fallen.map(
-                @(f) Table.extend(clone f, {KilledBy = _(f.KilledBy)}));
+                @(f) Table.extend(clone f, {KilledBy = killedBy(f.KilledBy)}));
             return ret;
         }
     })

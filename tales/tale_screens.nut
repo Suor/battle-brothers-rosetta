@@ -85,6 +85,7 @@ test("obituary", function (t) {
     ::Rosetta.add({mod = {id = "stdlib", version = "2.7"}, author = "tale", lang = "ru"}, [
         {en = "Crushed", ru = "Сокрушён"}
         {en = "Direwolf", ru = "Лютоволк", fins = "лютоволком"}
+        {en = "Hewed", ru = "Разрублен"}
         pattern("Crushed by a <killer:str>", "Сокрушён <killer:fins>")
         pattern("Crushed by <killer:str>", "Сокрушил <killer>")
     ]);
@@ -99,13 +100,19 @@ test("obituary", function (t) {
     killer.m.Name = "Hoggart";
     killer.m.IsGeneratingKillName = false;
     stats.addFallen(bro.getObituaryInfo(skill, killer, none));
+    // No pattern for the line, glued by the game and by its Russian translation
+    local info = bro.getObituaryInfo(skill, killer, none);
+    foreach (line in ["Hewed by Hoggart", "Hewed / Торкел", "Lost by mistake"])
+        stats.addFallen(::std.Table.extend(clone info, {KilledBy = line}));
     local causes = @(list) list.map(@(f) f.KilledBy);
     local shown = ::World.State.m.ObituaryScreen.convertFallenToUIData().Fallen;
     local saved = causes(stats.getFallen()), all = causes(shown);
     saved.sort();
     all.sort();
-    t.eq(all, ["Сокрушил Hoggart", "Сокрушён лютоволком"]);
-    t.eq(saved, ["Crushed by Hoggart", "Crushed by a Direwolf"]);
+    t.eq(all, ["Lost by mistake", "Разрублен / Торкел", "Разрублен by Hoggart"
+        "Сокрушил Hoggart", "Сокрушён лютоволком"]);
+    t.eq(saved, ["Crushed by Hoggart", "Crushed by a Direwolf", "Hewed / Торкел"
+        "Hewed by Hoggart", "Lost by mistake"]);
 });
 
 test("morale and burning tiles", function (t) {
