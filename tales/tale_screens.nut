@@ -115,6 +115,13 @@ test("obituary", function (t) {
         "Hewed by Hoggart", "Lost by mistake"]);
 });
 
+test("ambition with a counter", function (t) {
+    local ambition = ::new("scripts/ambitions/ambitions/defeat_goblin_location_ambition");
+    local text = ambition.m.UIText;
+    translate([text]);
+    t.eq([ambition.getUIText(), ambition.m.UIText], ["ru " + text + " (0/4)", text]);
+});
+
 test("morale and burning tiles", function (t) {
     translate(::Const.MoraleStateName);
     translate(["Fire rages here, melting armor and flesh alike"

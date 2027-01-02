@@ -157,7 +157,17 @@ mod.queue(">mod_msu", function () {
             function (q) {
         q.setText = @(__original) function (_text) { return __original(_(_text)); }
     })
-    mod.hookTree("scripts/ambitions/ambition", function (q) { q.getTooltipText = simpleGetter; })
+    mod.hookTree("scripts/ambitions/ambition", function (q) {
+        q.getTooltipText = simpleGetter;
+        // Many glue a counter to it: "Destroy locations controlled by orcs (0/4)"
+        q.getUIText = @(__original) function () {
+            local text = this.m.UIText;
+            this.m.UIText = _(text);
+            local ret = __original();
+            this.m.UIText = text;
+            return ret;
+        }
+    })
 
     // Factions and relations
     mod.hook("scripts/ui/screens/world/world_relations_screen", function (q) {
