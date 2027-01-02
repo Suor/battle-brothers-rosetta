@@ -122,6 +122,18 @@ test("ambition with a counter", function (t) {
     t.eq([ambition.getUIText(), ambition.m.UIText], ["ru " + text + " (0/4)", text]);
 });
 
+// Reforged and Hardened add to these
+test("tooltips mods add to", function (t) {
+    local texts = function () {
+        return ["character-stats.MeleeDefense", "assets.BusinessReputation"].map(@(id)
+            ::TooltipEvents.onQueryUIElementTooltipData(null, id, null)[1].text);
+    }
+    local first = @(s) s.find("\n") == null ? s : s.slice(0, s.find("\n"));
+    local strs = texts().map(first);
+    translate(strs);
+    t.eq(texts().map(first), strs.map(@(s) "ru " + s));
+});
+
 test("morale and burning tiles", function (t) {
     translate(::Const.MoraleStateName);
     translate(["Fire rages here, melting armor and flesh alike"

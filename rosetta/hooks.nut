@@ -24,6 +24,16 @@ local function makeGetter(_field) {
 mod.queue(@() def.addPending(), ::Hooks.QueueBucket.First);
 mod.queue(@() def.checkNs(), ::Hooks.QueueBucket.Last);
 
+// Mods add their own to the game's texts here, so these are translated before that too
+mod.queue(function () {
+    mod.hook("scripts/ui/screens/tooltip/tooltip_events", function (q) {
+        q.general_queryUIElementTooltipData = @(__original) function (...) {
+            vargv.insert(0, this);
+            return def.translateTooltip(__original.acall(vargv));
+        }
+    })
+}, ::Hooks.QueueBucket.First);
+
 // The last file: Modern Hooks waits only for it before creating the screens
 mod.queue(function () {
     local connection = ::Hooks.JSConnection, resumeOnInit = connection.resumeOnInit;
