@@ -458,6 +458,20 @@ mod.queue(">mod_msu", function () {
         return buildTextFromTemplate(_(_text), _vars.map(@(v) [v[0], def.translateVar(v[1])]));
     }
 
+    // The end of a campaign is glued of templates and brothers' endings, which are built already.
+    // These are marked, even the empty ones, to translate the templates around each on its own.
+    local MARK = "\x01";
+    mod.hook("scripts/states/world/asset_manager", function (q) {
+        q.addBrotherEnding = @(__original) function (_brothers, _excluded, _isPositive) {
+            return MARK + __original(_brothers, _excluded, _isPositive) + MARK;
+        }
+        q.buildGameFinishText = @(__original) function (_text) {
+            local parts = Str.split(MARK, Str.cutsuffix(_text, "\n\n"));
+            foreach (i, part in parts) if (i % 2 == 0) parts[i] = _(part);
+            return __original(Str.join("", parts));
+        }
+    })
+
     // Screen lists are concatenated in event/contract code, never seeing the template engine
     local listHook = @(__original) function () {
         local ret = __original();

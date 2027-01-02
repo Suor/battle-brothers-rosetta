@@ -134,6 +134,22 @@ test("tooltips mods add to", function (t) {
     t.eq(texts().map(first), strs.map(@(s) "ru " + s));
 });
 
+// The game glues it as here, brothers' endings are built by then
+test("the end of a campaign", function (t) {
+    local assets = ::World.Assets, bro = t.roster()[0];
+    bro.getBackground().m.GoodEnding = "%name% retired.";
+    translate(["{It was good.}" "%name% retired." "\n\n{Now you are old.}"]);
+    local finish = function (_bros) {
+        return assets.buildGameFinishText("{It was good.}"
+            + assets.addBrotherEnding(_bros, [], true) + assets.addBrotherEnding(_bros, [], true)
+            + "\n\n{Now you are old.}" + "\n\n");
+    }
+    local end = "ru \n\nNow you are old.";
+    t.eq(finish([bro]), "ru It was good.\n\nru " + bro.getNameOnly() + " retired." + end);
+    t.eq(finish([]), "ru It was good." + end, "no brothers to tell of");
+    t.eq(assets.buildGameFinishText("{It was good.}\n\n"), "ru It was good.", "all died");
+});
+
 test("morale and burning tiles", function (t) {
     translate(::Const.MoraleStateName);
     translate(["Fire rages here, melting armor and flesh alike"
